@@ -49,10 +49,10 @@ function SavedPostGrid({
                                 unoptimized={postImage.startsWith('data:')}
                                 className="object-cover transition duration-300 group-hover:scale-105"
                             />
-                            <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-slate-950/70 to-transparent p-3 text-white opacity-0 transition group-hover:opacity-100">
+                            <div className="absolute inset-x-0 top-0 bg-slate-950/75 p-3 text-white opacity-0 transition group-hover:opacity-100">
                                 <p className="truncate text-sm font-semibold">{post.title || 'Untitled post'}</p>
                             </div>
-                            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-slate-950/75 to-transparent p-3 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
+                            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-slate-950/80 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
                                 <span className="flex items-center gap-1"><Heart size={13} /> {post.likesCount ?? post.likes?.length ?? 0}</span>
                                 <span className="flex items-center gap-1"><MessageCircle size={13} /> {post.commentsCount ?? post.comments?.length ?? 0}</span>
                             </div>
@@ -233,7 +233,7 @@ export default function SavedPostsPage() {
         <div className="shell-container max-w-5xl">
             <header className="mb-8">
                 <span className="eyebrow"><Bookmark size={12} /> Saved</span>
-                <h1 className="gradient-heading mt-4 text-4xl font-bold">Your bookmarks</h1>
+                <h1 className="mt-4 text-4xl font-bold text-slate-900">Your bookmarks</h1>
                 <p className="mt-2 text-slate-500">Posts you saved for later, organized into collections.</p>
             </header>
 

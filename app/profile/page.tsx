@@ -108,7 +108,7 @@ export default function ProfilePage() {
     return (
         <div className="shell-container max-w-5xl">
             <section className="surface overflow-hidden p-0">
-                <div className="h-36 bg-gradient-to-br from-[#0A504A] via-[#A2E6B8] to-[#F7F7F2] sm:h-44" />
+                <div className="h-36 bg-[#0A504A] sm:h-44" />
                 <div className="px-5 pb-6 sm:px-8 sm:pb-8">
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                         <div className="-mt-14 flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -231,7 +231,7 @@ export default function ProfilePage() {
                                         unoptimized={postImage.startsWith("data:")}
                                         className="object-cover transition duration-300 group-hover:scale-105"
                                     />
-                                    <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-slate-950/70 to-transparent p-3 text-white opacity-0 transition group-hover:opacity-100">
+                                    <div className="absolute inset-x-0 top-0 bg-slate-950/75 p-3 text-white opacity-0 transition group-hover:opacity-100">
                                         {post.isPinned && <span className="mb-2 inline-flex rounded-full bg-white/90 px-2 py-1 text-[0.68rem] font-semibold text-[#0A504A]">Pinned</span>}
                                         <p className="truncate text-sm font-semibold">{post.title}</p>
                                     </div>

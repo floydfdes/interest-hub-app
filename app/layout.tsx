@@ -5,6 +5,7 @@ import StyledComponentsRegistry from "@/lib/AntdRegistry";
 import Navbar from "@/components/Navbar";
 import Footer from "@/app/components/Footer";
 import GlobalLoader from "@/app/components/GlobalLoader";
+import PageTransition from "@/app/components/PageTransition";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -15,8 +16,47 @@ const poppins = Poppins({
 
 
 export const metadata: Metadata = {
-  title: "InterestHub",
-  description: "A social platform for sharing interests",
+  metadataBase: new URL("https://interest-hub-app.vercel.app"),
+  applicationName: "InterestHub",
+  title: {
+    default: "InterestHub | Find your people. Share your world.",
+    template: "%s | InterestHub",
+  },
+  description: "InterestHub is a social platform for discovering communities, sharing posts, saving ideas, and connecting around the interests that matter to you.",
+  keywords: [
+    "InterestHub",
+    "interest-based social network",
+    "community discovery",
+    "share interests",
+    "creator discovery",
+    "social posts",
+  ],
+  authors: [{ name: "InterestHub" }],
+  creator: "InterestHub",
+  publisher: "InterestHub",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/icon.svg",
+  },
+  openGraph: {
+    type: "website",
+    url: "https://interest-hub-app.vercel.app",
+    siteName: "InterestHub",
+    title: "InterestHub | Find your people. Share your world.",
+    description: "Discover creators, posts, tags, and conversations built around the interests you actually care about.",
+  },
+  twitter: {
+    card: "summary",
+    title: "InterestHub | Find your people. Share your world.",
+    description: "Discover creators, posts, tags, and conversations built around the interests you actually care about.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
@@ -29,7 +69,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.dataset.theme='light';}})();`,
+            __html: `(function(){try{localStorage.removeItem('theme');document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';}catch(e){document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';}})();`,
           }}
         />
       </head>
@@ -38,7 +78,7 @@ export default function RootLayout({
           <GlobalLoader />
           <Navbar />
           <main className="app-shell">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </main>
           <Footer />
         </StyledComponentsRegistry>

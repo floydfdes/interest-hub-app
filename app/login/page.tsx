@@ -7,18 +7,20 @@ import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { App, Button, Card, Form, Input, Modal, Typography } from 'antd';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 const { Title, Text } = Typography;
 
 const Login = () => {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [loading, setLoading] = useState(false);
     const [forgotOpen, setForgotOpen] = useState(false);
     const [forgotEmail, setForgotEmail] = useState('');
     const [forgotLoading, setForgotLoading] = useState(false);
     const { message } = App.useApp();
+    const returnTo = searchParams.get('returnTo');
 
     const onFinish = async (values: LoginInput) => {
         setLoading(true);
@@ -28,7 +30,8 @@ const Login = () => {
             localStorage.setItem('user', JSON.stringify(response.user));
             notifyAuthChanged();
             message.success('Login successful!');
-            router.push('/');
+            const safeReturnTo = returnTo && returnTo.startsWith('/') ? returnTo : '/';
+            router.push(safeReturnTo);
         } catch (error: unknown) {
             message.error(getErrorMessage(error, 'Login failed'));
         } finally {

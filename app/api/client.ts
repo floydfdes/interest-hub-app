@@ -1,4 +1,5 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4300/api";
+const NETWORK_ERROR_MESSAGE = "Unable to reach the server. Please check your connection and try again.";
 
 export type QueryValue = string | number | boolean;
 type RequestBody = Record<string, unknown>;
@@ -33,8 +34,17 @@ function stopLoader() {
 export function getErrorMessage(error: unknown, fallback: string) {
     if (!(error instanceof Error) || !error.message) return fallback;
     const message = error.message.trim();
-    if (!message || message === "Request failed" || message.startsWith("Cannot read properties")) {
-        return fallback;
+    const normalizedMessage = message.toLowerCase();
+    if (
+        !message ||
+        message === "Request failed" ||
+        message.startsWith("Cannot read properties") ||
+        normalizedMessage === "failed to fetch" ||
+        normalizedMessage.includes("fetch failed") ||
+        normalizedMessage.includes("networkerror") ||
+        normalizedMessage.includes("load failed")
+    ) {
+        return NETWORK_ERROR_MESSAGE;
     }
     return message;
 }
@@ -76,11 +86,16 @@ export const request = async <T>(
         const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        const response = await fetch(url.toString(), {
-            method,
-            headers,
-            body: options.body ? JSON.stringify(options.body) : undefined,
-        });
+        let response: Response;
+        try {
+            response = await fetch(url.toString(), {
+                method,
+                headers,
+                body: options.body ? JSON.stringify(options.body) : undefined,
+            });
+        } catch {
+            throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
+        }
 
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));

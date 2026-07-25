@@ -19,8 +19,8 @@ export default function GlobalLoader() {
     if (!loading) return null;
 
     return (
-        <div className="fixed left-0 top-0 z-[100] h-1 w-full overflow-hidden bg-indigo-100">
-            <div className="h-full w-1/2 animate-pulse rounded-r-full bg-gradient-to-r from-indigo-500 to-cyan-400" />
+        <div className="fixed left-0 top-0 z-[100] h-1 w-full overflow-hidden bg-[#A2E6B8]">
+            <div className="h-full w-1/2 animate-pulse rounded-r-full bg-[#00AA6B]" />
         </div>
     );
 }

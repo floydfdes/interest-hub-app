@@ -22,7 +22,7 @@ export default function Home() {
             InterestHub helps you turn hobbies, projects, ideas, and obsessions into conversations with people who actually care.
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-[#0A504A] sm:text-base">
+          <div className="home-hero-points mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-[#0A504A] sm:text-base">
             {['Post interests', 'Meet creators', 'Save ideas'].map((item) => (
               <span key={item} className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#00AA6B]" />
@@ -46,7 +46,7 @@ export default function Home() {
             <Link href="/explore" className="secondary-button w-full sm:w-auto"><Search size={16} /> Browse interests</Link>
           </div>
 
-          <div className="mt-8 grid gap-5 border-t border-[#A2E6B8]/60 pt-6 sm:grid-cols-2">
+          <div className="home-hero-support mt-8 grid gap-5 rounded-2xl border border-[#00AA6B] p-5 sm:grid-cols-2 sm:p-6">
             <Link href="/explore" className="group flex items-start gap-4 text-left">
               <Flame className="mt-0.5 shrink-0 text-[#00AA6B]" size={20} />
               <span>

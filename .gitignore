@@ -12,6 +12,10 @@ node_modules/
 
 # testing
 coverage/
+playwright-report/
+test-results/
+.playwright/
+.playwright_user_profile/
 
 # next.js
 .next/
@@ -36,6 +40,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+
+# ai navigation docs and local instruction files
+.ai/
+AGENTS.md
+CLAUDE.md
+.github/instructions/frontend.instructions.md
+.cursor/rules/ai-navigation.mdc
 
 # vercel
 .vercel

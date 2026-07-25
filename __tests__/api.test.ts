@@ -373,6 +373,15 @@ describe('discovery and bookmark API client', () => {
         await expect(getAdminPost('post-1')).rejects.toThrow('Tags cannot be null');
     });
 
+    it('normalizes fetch failures into a friendly network error', async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+        await expect(getSuggestedUsers()).rejects.toMatchObject({
+            message: 'Unable to reach the server. Please check your connection and try again.',
+            status: 0,
+        });
+    });
+
     it('constructs the protected admin management requests', async () => {
         await checkAdminAccess();
         await getAdminDashboard();

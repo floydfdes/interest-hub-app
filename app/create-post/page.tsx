@@ -1,11 +1,14 @@
 'use client';
 
+import AuthGuard from '@/components/AuthGuard';
 import PostForm from '@/components/features/PostForm';
 
 export default function CreatePostPage() {
     return (
-        <div className="shell-container py-3">
-            <PostForm />
-        </div>
+        <AuthGuard>
+            <div className="shell-container py-3">
+                <PostForm />
+            </div>
+        </AuthGuard>
     );
 }
