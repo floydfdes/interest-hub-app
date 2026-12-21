@@ -1,6 +1,13 @@
-# InterestHub Frontend
+# InterestHub – Frontend
 
-Next.js frontend for InterestHub.
+InterestHub is a social app for discovering and sharing interests: people create profiles, follow each other, and share image posts with likes, comments and threaded replies. This repository is the Next.js web frontend; the REST API lives in [interest-hub-api](https://github.com/floydfdes/interest-hub-api).
+
+## Tech stack
+
+- Next.js with TypeScript and Tailwind CSS
+- Talks to an Express.js + MongoDB REST API (JWT auth, Cloudinary image uploads)
+- Docker multi-stage build with Next.js standalone output
+- Type checking, linting and tests run as part of the checks below
 
 ## Local Development
 
