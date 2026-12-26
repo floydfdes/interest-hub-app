@@ -47,7 +47,7 @@ const Register = () => {
             <Card className="!rounded-[1.75rem] !border-slate-100 !shadow-[0_26px_60px_-34px_rgba(30,41,59,0.3)]">
                 <div className="mb-8">
                     <span className="eyebrow lg:hidden">Start sharing</span>
-                    <Title level={2} className="!mb-2 !mt-4 !tracking-tight !text-slate-900">Create account</Title>
+                    <Title level={2} className="!mb-2 !mt-4 !tracking-tight text-slate-900">Create account</Title>
                     <Text className="!text-slate-500">Join InterestHub in seconds.</Text>
                 </div>
                 <Form

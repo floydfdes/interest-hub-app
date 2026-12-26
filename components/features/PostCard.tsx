@@ -8,13 +8,13 @@ import {
     LikeOutlined,
     UserOutlined,
 } from '@ant-design/icons';
-import { formatDistanceToNow } from 'date-fns';
 import { Archive, EyeOff, Flag, Globe2, MoreHorizontal, Pin, PinOff, Share2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { archivePost, hidePost, likePost, pinPost, unlikePost, unpinPost } from '@/app/api/api';
 import { IPost, IUser } from '@/app/types/user';
+import { formatRelativeTime } from '@/app/utils/date';
 import BookmarkButton from './BookmarkButton';
 import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
@@ -33,6 +33,7 @@ interface PostCardProps {
 const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange, onHide, onArchive }: PostCardProps) => {
     const [likesCount, setLikesCount] = useState(post.likesCount ?? post.likes?.length ?? 0);
     const [likedByMe, setLikedByMe] = useState(Boolean(post.isLikedByMe));
+    const [likePending, setLikePending] = useState(false);
     const [actionsOpen, setActionsOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [shareOpen, setShareOpen] = useState(false);
@@ -57,17 +58,24 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
     }, [actionsOpen]);
 
     const handleLike = async () => {
-        if (!currentUser) return;
+        if (!currentUser || likePending) return;
 
+        const prevLiked = isLiked;
+        const prevCount = likesCount;
+        const nextLiked = !prevLiked;
+
+        setLikePending(true);
+        setLikedByMe(nextLiked);
+        setLikesCount(Math.max(0, prevCount + (nextLiked ? 1 : -1)));
         try {
-            const nextLiked = !isLiked;
-            setLikedByMe(nextLiked);
-            setLikesCount((currentCount) => Math.max(0, currentCount + (nextLiked ? 1 : -1)));
-            const response = await (isLiked ? unlikePost(post._id) : likePost(post._id));
+            const response = await (prevLiked ? unlikePost(post._id) : likePost(post._id));
             setLikedByMe(response.isLikedByMe);
             setLikesCount(response.likesCount);
         } catch {
-            // Keep the server-confirmed count displayed when engagement fails.
+            setLikedByMe(prevLiked);
+            setLikesCount(prevCount);
+        } finally {
+            setLikePending(false);
         }
     };
 
@@ -130,7 +138,7 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
                                     )}
                                 </div>
                                 <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
-                                    <span>{post.createdAt ? formatDistanceToNow(new Date(post.createdAt), { addSuffix: true }) : ''}</span>
+                                    <span>{formatRelativeTime(post.createdAt)}</span>
                                     <span>·</span>
                                     <Globe2 size={12} />
                                 </div>
@@ -160,16 +168,22 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <Button
                             type="text"
+                            aria-label={isLiked ? `Unlike post (${likesCount})` : `Like post (${likesCount})`}
+                            aria-pressed={isLiked}
+                            disabled={likePending}
                             icon={isLiked ? <LikeFilled /> : <LikeOutlined />}
-                            onClick={handleLike}
-                            className={`!flex !items-center !rounded-full !border !px-3 !py-2 ${isLiked ? '!border-blue-200 !bg-blue-50 !text-blue-600' : '!border-slate-200 !bg-white/80 !text-slate-500'}`}
+                            onClick={() => void handleLike()}
+                            className={`flex items-center rounded-full border px-3 py-2 ${isLiked ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 bg-white/80 text-slate-500'}`}
                         >
                             {likesCount}
                         </Button>
-                        <Link href={`/posts/${post._id}`}>
-                            <Button type="text" icon={<CommentOutlined />} className="!rounded-full !border !border-slate-200 !bg-white/80 !px-3 !py-2 !text-slate-500">
-                                {post.commentsCount ?? post.comments?.length ?? 0}
-                            </Button>
+                        <Link
+                            href={`/posts/${post._id}`}
+                            aria-label={`View comments (${post.commentsCount ?? post.comments?.length ?? 0})`}
+                            className="inline-flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 text-sm text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                        >
+                            <CommentOutlined />
+                            <span>{post.commentsCount ?? post.comments?.length ?? 0}</span>
                         </Link>
                         <BookmarkButton
                             postId={post._id}
@@ -187,7 +201,7 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
                                 aria-expanded={actionsOpen}
                                 icon={<MoreHorizontal size={18} />}
                                 onClick={() => setActionsOpen((open) => !open)}
-                                className="!rounded-full !border !border-slate-200 !bg-white/80 !text-slate-500"
+                                className="rounded-full border border-slate-200 bg-white/80 text-slate-500"
                             />
                             {actionsOpen && (
                                 <div className="absolute bottom-11 right-0 z-30 min-w-44 rounded-2xl border border-slate-200/70 bg-white/92 p-1.5 shadow-[0_18px_42px_-30px_rgba(15,23,42,0.28)] backdrop-blur-xl">
@@ -222,7 +236,10 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
                                             {onDelete && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => onDelete(post._id)}
+                                                    onClick={() => {
+                                                        setActionsOpen(false);
+                                                        onDelete(post._id);
+                                                    }}
                                                     className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50"
                                                 >
                                                     <DeleteOutlined /> Remove

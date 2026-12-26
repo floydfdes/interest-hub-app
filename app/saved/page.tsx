@@ -13,8 +13,8 @@ import {
 import { useCurrentUser } from '@/app/hooks/useCurrentUser';
 import { IPost, Pagination, SavedCollection } from '@/app/types/user';
 import { filterVisiblePosts } from '@/app/utils/moderation';
-import { App, Empty, Skeleton } from 'antd';
-import { Bookmark, Folder, Heart, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { App, Empty, Modal, Skeleton } from 'antd';
+import { Bookmark, Folder, Heart, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ReactNode, useEffect, useState } from 'react';
@@ -31,7 +31,12 @@ function SavedPostGrid({
     action?: (post: IPost) => ReactNode;
 }) {
     if (posts.length === 0) {
-        return <div className="surface px-6 py-14"><Empty description={<span className="text-slate-500">{emptyDescription}</span>} /></div>;
+        return (
+            <div className="surface px-6 py-14 text-center">
+                <Empty description={<span className="text-slate-500">{emptyDescription}</span>} />
+                <Link href="/explore" className="secondary-button mx-auto mt-5">Explore posts</Link>
+            </div>
+        );
     }
 
     return (
@@ -49,12 +54,12 @@ function SavedPostGrid({
                                 unoptimized={postImage.startsWith('data:')}
                                 className="object-cover transition duration-300 group-hover:scale-105"
                             />
-                            <div className="absolute inset-x-0 top-0 bg-slate-950/75 p-3 text-white opacity-0 transition group-hover:opacity-100">
-                                <p className="truncate text-sm font-semibold">{post.title || 'Untitled post'}</p>
-                            </div>
-                            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-slate-950/80 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
-                                <span className="flex items-center gap-1"><Heart size={13} /> {post.likesCount ?? post.likes?.length ?? 0}</span>
-                                <span className="flex items-center gap-1"><MessageCircle size={13} /> {post.commentsCount ?? post.comments?.length ?? 0}</span>
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-2.5 pt-8 text-white transition group-hover:from-slate-950/90">
+                                <p className="truncate text-xs font-semibold sm:text-sm">{post.title || 'Untitled post'}</p>
+                                <div className="mt-1 flex items-center gap-3 text-[0.7rem] font-semibold text-white/90 sm:text-xs">
+                                    <span className="flex items-center gap-1"><Heart size={12} /> {post.likesCount ?? post.likes?.length ?? 0}</span>
+                                    <span className="flex items-center gap-1"><MessageCircle size={12} /> {post.commentsCount ?? post.comments?.length ?? 0}</span>
+                                </div>
                             </div>
                         </Link>
                         {action?.(post)}
@@ -137,12 +142,16 @@ export default function SavedPostsPage() {
         }
     };
 
-    const loadMoreCollectionPosts = async () => {
+        const loadMoreCollectionPosts = async () => {
         if (!activeCollection || !collectionPagination?.hasNextPage) return;
         setCollectionLoading(true);
         try {
             const response = await getSavedCollectionPosts(activeCollection._id, collectionPagination.page + 1, collectionPagination.limit);
-            setCollectionPosts((current) => [...current, ...filterVisiblePosts(response.items)]);
+            setCollectionPosts((current) => {
+                const existingIds = new Set(current.map((post) => post._id));
+                const nextItems = filterVisiblePosts(response.items).filter((post) => !existingIds.has(post._id));
+                return [...current, ...nextItems];
+            });
             setCollectionPagination(response.pagination);
         } catch (err: unknown) {
             setError(getErrorMessage(err, 'Failed to load more collection posts.'));
@@ -189,22 +198,31 @@ export default function SavedPostsPage() {
         }
     };
 
-    const removeCollection = async (collection: SavedCollection) => {
-        setSavingCollection(true);
-        setError('');
-        try {
-            await deleteSavedCollection(collection._id);
-            setCollections((current) => current.filter((item) => item._id !== collection._id));
-            if (activeCollection?._id === collection._id) {
-                setActiveCollection(null);
-                setCollectionPosts([]);
-            }
-            message.success('Collection deleted');
-        } catch (err: unknown) {
-            setError(getErrorMessage(err, 'Failed to delete collection.'));
-        } finally {
-            setSavingCollection(false);
-        }
+    const removeCollection = (collection: SavedCollection) => {
+        Modal.confirm({
+            title: `Delete "${collection.name}"?`,
+            content: 'Posts inside this collection will remain in your All saved list.',
+            okText: 'Delete',
+            okButtonProps: { danger: true },
+            cancelText: 'Cancel',
+            async onOk() {
+                setSavingCollection(true);
+                setError('');
+                try {
+                    await deleteSavedCollection(collection._id);
+                    setCollections((current) => current.filter((item) => item._id !== collection._id));
+                    if (activeCollection?._id === collection._id) {
+                        setActiveCollection(null);
+                        setCollectionPosts([]);
+                    }
+                    message.success('Collection deleted');
+                } catch (err: unknown) {
+                    setError(getErrorMessage(err, 'Failed to delete collection.'));
+                } finally {
+                    setSavingCollection(false);
+                }
+            },
+        });
     };
 
     const removeFromCollection = async (postId: string) => {
@@ -240,8 +258,8 @@ export default function SavedPostsPage() {
             {error && <p className="surface mb-5 p-4 text-sm font-medium text-rose-600">{error}</p>}
 
             <div className="surface mb-6 flex gap-2 p-1.5">
-                <button type="button" onClick={() => setTab('all')} aria-pressed={tab === 'all'} className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'all' ? 'bg-[#F7F7F2] text-[#0A504A]' : 'text-slate-500 hover:bg-slate-50'}`}>All saved</button>
-                <button type="button" onClick={() => setTab('collections')} aria-pressed={tab === 'collections'} className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'collections' ? 'bg-[#F7F7F2] text-[#0A504A]' : 'text-slate-500 hover:bg-slate-50'}`}>Collections</button>
+                <button type="button" onClick={() => setTab('all')} aria-pressed={tab === 'all'} className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'all' ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>All saved</button>
+                <button type="button" onClick={() => setTab('collections')} aria-pressed={tab === 'collections'} className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'collections' ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>Collections</button>
             </div>
 
             {loading ? (
@@ -254,8 +272,19 @@ export default function SavedPostsPage() {
                         <div className="surface p-4">
                             <label className="text-sm font-semibold text-slate-800" htmlFor="collection-name">New collection</label>
                             <div className="mt-3 flex items-center gap-2">
-                                <input id="collection-name" value={collectionName} onChange={(event) => setCollectionName(event.target.value)} className="soft-input h-11 min-w-0 flex-1 px-3 text-sm outline-none" placeholder="Travel" />
-                                <button type="button" onClick={() => void createCollection()} disabled={savingCollection} className="secondary-button h-11 shrink-0 !min-h-0 !px-3" aria-label="Create collection"><Plus size={16} /></button>
+                                <input
+                                    id="collection-name"
+                                    value={collectionName}
+                                    onChange={(event) => setCollectionName(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' && collectionName.trim()) {
+                                            void createCollection();
+                                        }
+                                    }}
+                                    className="soft-input h-11 min-w-0 flex-1 px-3 text-sm outline-none"
+                                    placeholder="Travel"
+                                />
+                                <button type="button" onClick={() => void createCollection()} disabled={savingCollection || !collectionName.trim()} className="secondary-button h-11 shrink-0 !min-h-0 !px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Create collection"><Plus size={16} /></button>
                             </div>
                         </div>
 
@@ -266,16 +295,38 @@ export default function SavedPostsPage() {
                                 </div>
                             )}
                             {collections.map((collection) => (
-                                <div key={collection._id} className={`surface p-3 transition ${activeCollection?._id === collection._id ? 'bg-[#F7F7F2] ring-2 ring-[#A2E6B8]' : ''}`}>
+                                <div key={collection._id} className={`surface p-3 transition ${activeCollection?._id === collection._id ? 'bg-blue-50/70 ring-2 ring-blue-300' : ''}`}>
                                     {editingCollectionId === collection._id ? (
                                         <div className="flex items-center gap-2">
-                                            <input value={editingName} onChange={(event) => setEditingName(event.target.value)} className="soft-input h-10 min-w-0 flex-1 px-3 text-sm outline-none" />
-                                            <button type="button" onClick={() => void renameCollection(collection)} disabled={savingCollection} className="secondary-button h-10 shrink-0 !min-h-0 !px-3">Save</button>
+                                            <input
+                                                value={editingName}
+                                                autoFocus
+                                                aria-label={`Rename ${collection.name}`}
+                                                onChange={(event) => setEditingName(event.target.value)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter' && editingName.trim()) {
+                                                        void renameCollection(collection);
+                                                    } else if (event.key === 'Escape') {
+                                                        setEditingCollectionId('');
+                                                        setEditingName('');
+                                                    }
+                                                }}
+                                                className="soft-input h-10 min-w-0 flex-1 px-3 text-sm outline-none"
+                                            />
+                                            <button type="button" onClick={() => void renameCollection(collection)} disabled={savingCollection || !editingName.trim()} className="secondary-button h-10 shrink-0 !min-h-0 !px-3 disabled:opacity-50">Save</button>
+                                            <button
+                                                type="button"
+                                                aria-label="Cancel rename"
+                                                onClick={() => { setEditingCollectionId(''); setEditingName(''); }}
+                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100"
+                                            >
+                                                <X size={15} />
+                                            </button>
                                         </div>
                                     ) : (
                                         <div className="flex items-center gap-3">
                                             <button type="button" onClick={() => void openCollection(collection)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                                                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#0A504A] shadow-sm">
+                                                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-blue-600 shadow-sm">
                                                     <Folder size={17} />
                                                 </span>
                                                 <span className="min-w-0">
@@ -285,7 +336,7 @@ export default function SavedPostsPage() {
                                             </button>
                                             <div className="flex shrink-0 items-center gap-1">
                                                 <button type="button" onClick={() => { setEditingCollectionId(collection._id); setEditingName(collection.name); }} className="rounded-lg p-2 text-slate-500 hover:bg-white" aria-label={`Rename ${collection.name}`}><Pencil size={14} /></button>
-                                                <button type="button" onClick={() => void removeCollection(collection)} disabled={savingCollection} className="rounded-lg p-2 text-rose-500 hover:bg-rose-50" aria-label={`Delete ${collection.name}`}><Trash2 size={14} /></button>
+                                                <button type="button" onClick={() => removeCollection(collection)} disabled={savingCollection} className="rounded-lg p-2 text-rose-500 hover:bg-rose-50" aria-label={`Delete ${collection.name}`}><Trash2 size={14} /></button>
                                             </div>
                                         </div>
                                     )}

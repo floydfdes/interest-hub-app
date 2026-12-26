@@ -2,8 +2,9 @@
 
 import { getErrorMessage, getReceivedShares, getSentShares } from '@/app/api/api';
 import { Pagination, UserShare } from '@/app/types/user';
+import { hasAuthToken } from '@/app/utils/auth';
+import { formatRelativeTime } from '@/app/utils/date';
 import { Avatar, Empty, Skeleton } from 'antd';
-import { formatDistanceToNow } from 'date-fns';
 import { ArrowLeft, Inbox, Send } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -32,7 +33,7 @@ export default function ProfileSharesPage() {
     useEffect(() => {
         let cancelled = false;
         const loadShares = async () => {
-            if (!localStorage.getItem('token')) {
+            if (!hasAuthToken()) {
                 if (!cancelled) {
                     setError('Log in to see your shares.');
                     setLoading(false);
@@ -68,7 +69,10 @@ export default function ProfileSharesPage() {
             const response = tab === 'received'
                 ? await getReceivedShares(pagination.page + 1, pagination.limit)
                 : await getSentShares(pagination.page + 1, pagination.limit);
-            setShares((current) => [...current, ...response.items]);
+            setShares((current) => {
+                const existingIds = new Set(current.map((item) => item._id));
+                return [...current, ...response.items.filter((item) => !existingIds.has(item._id))];
+            });
             setPagination(response.pagination);
         } catch (err: unknown) {
             setError(getErrorMessage(err, 'Failed to load more shares.'));
@@ -93,7 +97,7 @@ export default function ProfileSharesPage() {
                     type="button"
                     onClick={() => setTab('received')}
                     aria-pressed={tab === 'received'}
-                    className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'received' ? 'bg-[#F7F7F2] text-[#0A504A]' : 'text-slate-500 hover:bg-slate-50'}`}
+                    className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'received' ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
                     Received
                 </button>
@@ -101,7 +105,7 @@ export default function ProfileSharesPage() {
                     type="button"
                     onClick={() => setTab('sent')}
                     aria-pressed={tab === 'sent'}
-                    className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'sent' ? 'bg-[#F7F7F2] text-[#0A504A]' : 'text-slate-500 hover:bg-slate-50'}`}
+                    className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === 'sent' ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
                     Sent
                 </button>
@@ -136,7 +140,7 @@ export default function ProfileSharesPage() {
                                         </p>
                                         {share.message && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{share.message}</p>}
                                         <p className="mt-3 flex items-center gap-1 text-xs text-slate-400">
-                                            <Send size={12} /> {formatDistanceToNow(new Date(share.createdAt), { addSuffix: true })}
+                                            <Send size={12} /> {formatRelativeTime(share.createdAt)}
                                         </p>
                                     </div>
                                 </div>

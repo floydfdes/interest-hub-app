@@ -123,7 +123,10 @@ export default function PublicProfilePage() {
         setPostsError('');
         try {
             const response = await getUserPosts(id, postsPagination.page + 1, postsPagination.limit);
-            setPosts((currentPosts) => [...currentPosts, ...response.items]);
+            setPosts((currentPosts) => {
+                const existingIds = new Set(currentPosts.map((post) => post._id));
+                return [...currentPosts, ...response.items.filter((post) => !existingIds.has(post._id))];
+            });
             setPostsPagination(response.pagination);
         } catch (err: unknown) {
             setPostsError(getErrorMessage(err, 'Failed to load more posts.'));
@@ -138,7 +141,13 @@ export default function PublicProfilePage() {
     }
 
     if (!profile) {
-        return <div className="surface shell-container max-w-lg p-10 text-center text-slate-500">{error || 'Profile not found.'}</div>;
+        return (
+            <div className="surface shell-container max-w-lg p-10 text-center">
+                <h1 className="text-2xl font-semibold text-slate-900">Profile unavailable</h1>
+                <p className="mt-2 text-slate-500">{error || 'Profile not found.'}</p>
+                <Link href="/users" className="secondary-button mx-auto mt-6">Back to people</Link>
+            </div>
+        );
     }
 
     const visibleProfilePosts = profile.pinnedPost
@@ -223,9 +232,9 @@ export default function PublicProfilePage() {
                 ) : (
                     <div className="mt-7 space-y-5">
                         {profile.bio && <p className="whitespace-pre-line rounded-xl bg-slate-50 p-4 text-slate-700">{profile.bio}</p>}
-                        {profile.interests && profile.interests.length > 0 && (
+                        {profile.interests && profile.interests.filter((interest) => interest.trim()).length > 0 && (
                             <div className="flex flex-wrap gap-2">
-                                {profile.interests.map((interest) => <span key={interest} className="tag-pill">{interest}</span>)}
+                                {profile.interests.filter((interest) => interest.trim()).map((interest) => <span key={interest} className="tag-pill">{interest}</span>)}
                             </div>
                         )}
                     </div>
@@ -269,13 +278,17 @@ export default function PublicProfilePage() {
                                             unoptimized={postImage.startsWith('data:')}
                                             className="object-cover transition duration-300 group-hover:scale-105"
                                         />
-                                        <div className="absolute inset-x-0 top-0 bg-slate-950/75 p-3 text-white opacity-0 transition group-hover:opacity-100">
-                                            {post.isPinned && <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[0.68rem] font-semibold text-[#0A504A]"><Pin size={11} /> Pinned</span>}
-                                            <p className="truncate text-sm font-semibold">{post.title}</p>
-                                        </div>
-                                        <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-slate-950/80 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
-                                            <span className="flex items-center gap-1"><ThumbsUp size={13} /> {post.likesCount ?? post.likes?.length ?? 0}</span>
-                                            <span className="flex items-center gap-1"><MessageCircle size={13} /> {post.commentsCount ?? post.comments?.length ?? 0}</span>
+                                        {post.isPinned && (
+                                            <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[0.65rem] font-semibold text-blue-700 shadow-sm">
+                                                <Pin size={10} /> Pinned
+                                            </span>
+                                        )}
+                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-2.5 pt-8 text-white transition group-hover:from-slate-950/90">
+                                            <p className="truncate text-xs font-semibold sm:text-sm">{post.title}</p>
+                                            <div className="mt-1 flex items-center gap-3 text-[0.7rem] font-semibold text-white/90 sm:text-xs">
+                                                <span className="flex items-center gap-1"><ThumbsUp size={12} /> {post.likesCount ?? post.likes?.length ?? 0}</span>
+                                                <span className="flex items-center gap-1"><MessageCircle size={12} /> {post.commentsCount ?? post.comments?.length ?? 0}</span>
+                                            </div>
                                         </div>
                                     </Link>
                                 );

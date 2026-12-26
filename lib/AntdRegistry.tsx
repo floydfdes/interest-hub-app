@@ -33,6 +33,13 @@ const StyledComponentsRegistry = ({ children }: React.PropsWithChildren) => {
                         controlHeightLG: 48,
                         fontFamily: 'var(--font-inter), "Avenir Next", Arial, sans-serif',
                     },
+                    components: {
+                        Select: {
+                            selectorBg: theme === 'dark' ? '#0b121f' : '#ffffff',
+                            optionSelectedBg: theme === 'dark' ? 'rgba(37, 99, 235, 0.28)' : '#eff6ff',
+                            optionActiveBg: theme === 'dark' ? 'rgba(59, 130, 246, 0.16)' : '#f1f5f9',
+                        },
+                    },
                 }}
             >
                 <App>

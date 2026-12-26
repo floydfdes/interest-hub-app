@@ -10,6 +10,7 @@ import Link from "next/link";
 import { getErrorMessage, getMe, getUserPosts } from "../api/api";
 import { IPost, IUser, Pagination } from "../types/user";
 import { notifyAuthChanged } from "../hooks/useCurrentUser";
+import { clearAuthSession, getAuthToken } from "../utils/auth";
 
 export default function ProfilePage() {
     const [user, setUser] = useState<IUser | null>(null);
@@ -26,7 +27,7 @@ export default function ProfilePage() {
 
         const fetchUser = async () => {
             try {
-                const token = localStorage.getItem("token");
+                const token = getAuthToken();
                 if (!token) throw new Error("You must be logged in");
 
                 const userData = await getMe() as { user: IUser };
@@ -79,9 +80,7 @@ export default function ProfilePage() {
     };
 
     const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        notifyAuthChanged();
+        clearAuthSession();
         setUser(null);
         router.push("/login");
     };
@@ -104,6 +103,7 @@ export default function ProfilePage() {
 
     const followersCount = user.followers?.length || user.followersCount || 0;
     const followingCount = user.following?.length || user.followingCount || 0;
+    const totalPostsCount = postsPagination?.total ?? posts.length;
     const pinnedPosts = posts.filter((post) => post.isPinned).sort((first, second) => new Date(second.pinnedAt || 0).getTime() - new Date(first.pinnedAt || 0).getTime());
     const profilePosts = [...pinnedPosts, ...posts.filter((post) => !post.isPinned)];
     const completion = user.profileCompletion;
@@ -111,10 +111,13 @@ export default function ProfilePage() {
     return (
         <div className="shell-container max-w-5xl">
             <section className="surface overflow-hidden p-0">
-                <div className="h-36 bg-[#0A504A] sm:h-44" />
+                <div className="relative h-36 overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 sm:h-44">
+                    <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+                    <div className="absolute -bottom-16 left-12 h-40 w-40 rounded-full bg-sky-200/25 blur-2xl" />
+                </div>
                 <div className="px-5 pb-6 sm:px-8 sm:pb-8">
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                        <div className="-mt-14 flex flex-col gap-4 sm:flex-row sm:items-end">
+                        <div className="-mt-14 relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end">
                             <div className="rounded-full bg-white p-1.5 shadow-xl">
                                 <Avatar
                                     name={user.name}
@@ -134,13 +137,13 @@ export default function ProfilePage() {
                         </div>
 
                         <div className="flex flex-wrap gap-2">
-                            <button onClick={() => router.push("/profile/edit")} className="primary-button">
+                            <button type="button" onClick={() => router.push("/profile/edit")} className="primary-button">
                                 <Edit3 size={16} /> Edit profile
                             </button>
-                            <button onClick={() => router.push("/profile/settings")} className="secondary-button">
+                            <button type="button" onClick={() => router.push("/profile/settings")} className="secondary-button">
                                 <Settings size={16} /> Settings
                             </button>
-                            <button onClick={handleLogout} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-100 px-4 text-sm font-semibold text-rose-500 transition hover:bg-rose-50">
+                            <button type="button" onClick={handleLogout} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-100 px-4 text-sm font-semibold text-rose-500 transition hover:bg-rose-50">
                                 <LogOut size={16} /> Logout
                             </button>
                         </div>
@@ -148,17 +151,17 @@ export default function ProfilePage() {
 
                     {user.bio && <p className="mt-5 max-w-2xl whitespace-pre-line text-[0.96rem] leading-7 text-slate-700">{user.bio}</p>}
 
-                    {user.interests?.length > 0 && (
+                    {user.interests?.filter((interest) => interest.trim()).length > 0 && (
                         <div className="mt-5 flex flex-wrap gap-2">
-                            {user.interests.map((interest) => <span key={interest} className="tag-pill">{interest}</span>)}
+                            {user.interests.filter((interest) => interest.trim()).map((interest) => <span key={interest} className="tag-pill">{interest}</span>)}
                         </div>
                     )}
 
                     {completion && completion.percentage < 100 && (
-                        <div className="mt-6 max-w-2xl rounded-2xl border border-[#A2E6B8]/50 bg-[#F7F7F2]/70 p-4">
+                        <div className="mt-6 max-w-2xl rounded-2xl border border-blue-200/70 bg-blue-50/70 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-sm font-bold text-[#0A504A]">Profile {completion.percentage}% complete</p>
+                                    <p className="text-sm font-bold text-blue-700">Profile {completion.percentage}% complete</p>
                                     {completion.missingFields.length > 0 && (
                                         <p className="mt-1 text-sm text-slate-500">Add {completion.missingFields.join(', ')} to complete your profile.</p>
                                     )}
@@ -166,14 +169,14 @@ export default function ProfilePage() {
                                 <button type="button" onClick={() => router.push('/profile/edit')} className="secondary-button !min-h-0 !py-2">Update profile</button>
                             </div>
                             <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
-                                <div className="h-full rounded-full bg-[#0A504A]" style={{ width: `${completion.percentage}%` }} />
+                                <div className="h-full rounded-full bg-blue-600 transition-all duration-300" style={{ width: `${completion.percentage}%` }} />
                             </div>
                         </div>
                     )}
 
                     <div className="mt-7 grid grid-cols-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 text-center sm:max-w-xl">
                         <div className="p-4">
-                            <p className="text-2xl font-bold text-slate-900">{profilePosts.length}</p>
+                            <p className="text-2xl font-bold text-slate-900">{totalPostsCount}</p>
                             <p className="text-sm text-slate-500">Posts</p>
                         </div>
                         <div className="border-x border-slate-100 p-4">
@@ -189,17 +192,17 @@ export default function ProfilePage() {
             </section>
 
             <nav className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Profile shortcuts">
-                <Link href={`/users/${user._id}`} className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-[#0A504A]">
-                    <Eye size={18} className="text-[#0A504A]" /> View public profile
+                <Link href={`/users/${user._id}`} className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-blue-700">
+                    <Eye size={18} className="text-blue-600" /> View public profile
                 </Link>
-                <Link href="/profile/drafts" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-[#0A504A]">
-                    <FileText size={18} className="text-[#0A504A]" /> Drafts
+                <Link href="/profile/drafts" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-blue-700">
+                    <FileText size={18} className="text-blue-600" /> Drafts
                 </Link>
-                <Link href="/profile/review-posts" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-[#0A504A]">
-                    <ShieldAlert size={18} className="text-[#0A504A]" /> Under review
+                <Link href="/profile/review-posts" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-blue-700">
+                    <ShieldAlert size={18} className="text-blue-600" /> Under review
                 </Link>
-                <Link href="/saved" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-[#0A504A]">
-                    <Bookmark size={18} className="text-[#0A504A]" /> Saved posts
+                <Link href="/saved" className="surface flex items-center gap-3 p-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:text-blue-700">
+                    <Bookmark size={18} className="text-blue-600" /> Saved posts
                 </Link>
             </nav>
 
@@ -234,9 +237,13 @@ export default function ProfilePage() {
                                         unoptimized={postImage.startsWith("data:")}
                                         className="object-cover transition duration-300 group-hover:scale-105"
                                     />
-                                    <div className="absolute inset-x-0 top-0 bg-slate-950/75 p-3 text-white opacity-0 transition group-hover:opacity-100">
-                                        {post.isPinned && <span className="mb-2 inline-flex rounded-full bg-white/90 px-2 py-1 text-[0.68rem] font-semibold text-[#0A504A]">Pinned</span>}
-                                        <p className="truncate text-sm font-semibold">{post.title}</p>
+                                    {post.isPinned && (
+                                        <span className="absolute left-2 top-2 z-10 inline-flex rounded-full bg-white/95 px-2 py-0.5 text-[0.65rem] font-semibold text-blue-700 shadow-sm">
+                                            Pinned
+                                        </span>
+                                    )}
+                                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-2.5 pt-8 text-white transition group-hover:from-slate-950/90">
+                                        <p className="truncate text-xs font-semibold sm:text-sm">{post.title}</p>
                                     </div>
                                 </Link>
                             );

@@ -13,14 +13,15 @@ import {
 import { useCurrentUser } from '@/app/hooks/useCurrentUser';
 import { IComment, IReply, IUser, Like } from '@/app/types/user';
 import { LikeFilled, LikeOutlined, UserOutlined } from '@ant-design/icons';
-import { App, Avatar, Button, Input, Typography } from 'antd';
-import { formatDistanceToNow } from 'date-fns';
+import { App, Avatar, Button, Input, Modal, Typography } from 'antd';
 import { Flag, MoreHorizontal, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import ReportModal from './ReportModal';
 import MentionSuggestions from './MentionSuggestions';
 import RichText from './RichText';
 import ShareModal from './ShareModal';
+import { formatRelativeTime } from '@/app/utils/date';
 import { filterVisibleComments, getModerationNoticeMessage } from '@/app/utils/moderation';
 
 const { Text } = Typography;
@@ -60,6 +61,7 @@ const CommentItem = ({
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(comment.content);
     const [likes, setLikes] = useState<Like[]>(comment.likes || []);
+    const [likePending, setLikePending] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [shareOpen, setShareOpen] = useState(false);
     const [reportActionsOpen, setReportActionsOpen] = useState(false);
@@ -86,13 +88,16 @@ const CommentItem = ({
     }, [reportActionsOpen]);
 
     const handleLike = async () => {
-        if (!currentUser || isDeleted) return;
+        if (!currentUser || isDeleted || likePending) return;
 
+        setLikePending(true);
         try {
             const response = await (isLiked ? unlikeComment(comment._id) : likeComment(comment._id));
             setLikes(response.likes || []);
         } catch {
             message.error('Failed to update like');
+        } finally {
+            setLikePending(false);
         }
     };
 
@@ -113,12 +118,21 @@ const CommentItem = ({
         setEditing(false);
     };
 
-    const handleDelete = async () => {
-        if (parentCommentId !== undefined && replyIndex !== undefined) {
-            await onDeleteReply(parentCommentId, replyIndex);
-        } else {
-            await onDeleteComment(comment._id);
-        }
+    const handleDelete = () => {
+        Modal.confirm({
+            title: isReply ? 'Delete this reply?' : 'Delete this comment?',
+            content: 'This action cannot be undone.',
+            okText: 'Delete',
+            okButtonProps: { danger: true },
+            cancelText: 'Cancel',
+            async onOk() {
+                if (parentCommentId !== undefined && replyIndex !== undefined) {
+                    await onDeleteReply(parentCommentId, replyIndex);
+                } else {
+                    await onDeleteComment(comment._id);
+                }
+            },
+        });
     };
 
     return (
@@ -130,7 +144,7 @@ const CommentItem = ({
                         <Text strong className="text-sm">{comment.user?.name || 'Unknown'}</Text>
                         <div className="flex items-center gap-1">
                             <Text type="secondary" className="text-xs">
-                                {comment.createdAt ? formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true }) : ''}
+                                {formatRelativeTime(comment.createdAt)}
                             </Text>
                             {canReport && (
                                 <div ref={reportMenuRef} className="relative">
@@ -164,30 +178,51 @@ const CommentItem = ({
                     {isDeleted ? (
                         <Text className="!italic !text-slate-400">This comment was deleted.</Text>
                     ) : editing ? (
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Input
                                 data-testid={isReply ? 'reply-edit-input' : 'comment-edit-input'}
                                 value={editContent}
+                                autoFocus
                                 onChange={(event) => setEditContent(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' && editContent.trim()) {
+                                        void handleSaveEdit();
+                                    } else if (event.key === 'Escape') {
+                                        setEditContent(comment.content);
+                                        setEditing(false);
+                                    }
+                                }}
+                                className="min-w-0 flex-1"
                             />
                             <Button
                                 data-testid={isReply ? 'reply-edit-submit' : 'comment-edit-submit'}
                                 type="primary"
                                 size="small"
+                                disabled={!editContent.trim()}
                                 onClick={() => void handleSaveEdit()}
                             >
                                 Save
+                            </Button>
+                            <Button
+                                size="small"
+                                onClick={() => {
+                                    setEditContent(comment.content);
+                                    setEditing(false);
+                                }}
+                            >
+                                Cancel
                             </Button>
                         </div>
                     ) : (
                         <Text className="!text-slate-600"><RichText text={comment.content} /></Text>
                     )}
-                    {!isDeleted && <div className="flex gap-4 mt-2">
+                    {!isDeleted && <div className="mt-2 flex flex-wrap gap-2 sm:gap-4">
                         <Button
                             type="text"
                             size="small"
+                            disabled={likePending}
                             icon={isLiked ? <LikeFilled className="text-blue-500" /> : <LikeOutlined />}
-                            onClick={handleLike}
+                            onClick={() => void handleLike()}
                             className={isLiked ? 'text-blue-500' : ''}
                         >
                             {likes.length}
@@ -215,7 +250,7 @@ const CommentItem = ({
                                     type="text"
                                     danger
                                     size="small"
-                                    onClick={() => void handleDelete()}
+                                    onClick={handleDelete}
                                 >
                                     Delete
                                 </Button>
@@ -242,7 +277,7 @@ const CommentItem = ({
             )}
 
             {comment.replies && comment.replies.length > 0 && (
-                <div className="ml-10 mt-2 border-l-2 pl-4 border-gray-100">
+                <div className="ml-6 mt-2 border-l-2 border-slate-200 pl-3 sm:ml-10 sm:pl-4">
                     {comment.replies.map((reply, index) => (
                         <CommentItem
                             key={reply._id || `${reply.user?._id || 'reply'}-${index}`}
@@ -363,7 +398,7 @@ const CommentList = ({ comments, postId, onCommentAdded }: CommentListProps) => 
 
     return (
         <section className="surface mt-6 p-5 sm:p-6">
-            <Typography.Title level={4} className="!mb-5 !text-slate-900">Conversation</Typography.Title>
+            <Typography.Title level={4} className="!mb-5 text-slate-900">Conversation</Typography.Title>
             {currentUser ? (
                 <div className="mb-7 flex gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                     <Avatar src={currentUser.profilePic || null} icon={<UserOutlined />} />
@@ -383,8 +418,9 @@ const CommentList = ({ comments, postId, onCommentAdded }: CommentListProps) => 
                     </div>
                 </div>
             ) : (
-                <div className="mb-6 rounded-2xl bg-slate-50 p-5 text-center">
-                    <Text>Please login to comment</Text>
+                <div className="mb-6 rounded-2xl bg-slate-50 p-6 text-center">
+                    <Text className="block text-slate-500">Log in to join the conversation and leave a comment.</Text>
+                    <Link href="/login" className="primary-button mx-auto mt-4">Log in to comment</Link>
                 </div>
             )}
             <div className="space-y-4">

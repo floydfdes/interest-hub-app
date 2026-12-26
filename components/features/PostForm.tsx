@@ -137,7 +137,7 @@ const PostForm = () => {
         <Card className="mx-auto w-full max-w-3xl !rounded-[1.75rem] !border-slate-100 !p-1 !shadow-[0_24px_60px_-34px_rgba(30,41,59,0.25)]">
             <div className="mb-8">
                 <span className="eyebrow"><Sparkles size={12} /> New post</span>
-                <Title level={2} className="!mb-2 !mt-4 !tracking-tight !text-slate-900">Share an interest</Title>
+                <Title level={2} className="!mb-2 !mt-4 !tracking-tight text-slate-900">Share an interest</Title>
                 <p className="text-slate-500">Tell your community what you have been exploring lately.</p>
             </div>
             <Form<PostFormValues>

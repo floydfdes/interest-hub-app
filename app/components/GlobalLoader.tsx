@@ -19,8 +19,12 @@ export default function GlobalLoader() {
     if (!loading) return null;
 
     return (
-        <div className="fixed left-0 top-0 z-[100] h-1 w-full overflow-hidden bg-[#A2E6B8]">
-            <div className="h-full w-1/2 animate-pulse rounded-r-full bg-[#00AA6B]" />
+        <div
+            role="progressbar"
+            aria-label="Loading"
+            className="fixed left-0 top-0 z-[100] h-1 w-full overflow-hidden bg-blue-100"
+        >
+            <div className="h-full w-1/2 animate-pulse rounded-r-full bg-gradient-to-r from-blue-600 to-sky-400" />
         </div>
     );
 }

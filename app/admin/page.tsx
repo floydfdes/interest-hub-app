@@ -2,8 +2,8 @@
 
 import { getAdminDashboard, getErrorMessage } from '@/app/api/api';
 import { AdminDashboardResponse } from '@/app/types/user';
+import { formatRelativeTime } from '@/app/utils/date';
 import { Empty, Skeleton } from 'antd';
-import { formatDistanceToNow } from 'date-fns';
 import { Flag, MessagesSquare, Newspaper, Shield, UserRoundX, UsersRound } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
                                         <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
                                         <p className="truncate text-xs text-slate-500">{user.email}</p>
                                     </div>
-                                    <span className="text-xs text-slate-400">{formatDistanceToNow(new Date(user.createdAt), { addSuffix: true })}</span>
+                                    <span className="text-xs text-slate-400">{formatRelativeTime(user.createdAt)}</span>
                                 </Link>
                             ))}
                         </div>

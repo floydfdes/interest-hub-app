@@ -46,7 +46,7 @@ export default function ReactivatePage() {
             <Card className="!rounded-[1.75rem] !border-slate-100 !shadow-[0_26px_60px_-34px_rgba(30,41,59,0.3)]">
                 <div className="mb-8">
                     <span className="eyebrow lg:hidden">Reactivate</span>
-                    <Title level={2} className="!mb-2 !mt-4 !tracking-tight !text-slate-900">Reactivate account</Title>
+                    <Title level={2} className="!mb-2 !mt-4 !tracking-tight text-slate-900">Reactivate account</Title>
                     <Text className="!text-slate-500">Use the credentials from your deactivated account.</Text>
                 </div>
                 <Form name="reactivate" onFinish={onFinish} layout="vertical" size="large">

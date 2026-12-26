@@ -5,6 +5,9 @@ import { IUser } from '@/app/types/user';
 
 const AUTH_CHANGE_EVENT = 'auth:change';
 
+let cachedRawUser: string | null = null;
+let cachedParsedUser: IUser | null = null;
+
 function subscribe(onStoreChange: () => void) {
     window.addEventListener('storage', onStoreChange);
     window.addEventListener(AUTH_CHANGE_EVENT, onStoreChange);
@@ -15,11 +18,31 @@ function subscribe(onStoreChange: () => void) {
     };
 }
 
-function getSnapshot() {
-    return localStorage.getItem('user');
+function getSnapshot(): IUser | null {
+    const serializedUser = localStorage.getItem('user');
+
+    if (!serializedUser) {
+        cachedRawUser = null;
+        cachedParsedUser = null;
+        return null;
+    }
+
+    if (serializedUser === cachedRawUser) {
+        return cachedParsedUser;
+    }
+
+    try {
+        cachedRawUser = serializedUser;
+        cachedParsedUser = JSON.parse(serializedUser) as IUser;
+        return cachedParsedUser;
+    } catch {
+        cachedRawUser = serializedUser;
+        cachedParsedUser = null;
+        return null;
+    }
 }
 
-function getServerSnapshot() {
+function getServerSnapshot(): IUser | null {
     return null;
 }
 
@@ -28,13 +51,5 @@ export function notifyAuthChanged() {
 }
 
 export function useCurrentUser(): IUser | null {
-    const serializedUser = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
-    if (!serializedUser) return null;
-
-    try {
-        return JSON.parse(serializedUser) as IUser;
-    } catch {
-        return null;
-    }
+    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

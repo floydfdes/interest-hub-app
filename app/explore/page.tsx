@@ -338,7 +338,7 @@ export default function Explore() {
               type="button"
               onClick={() => void loadDiscoveryFeed("trending", trendingPeriod)}
               aria-pressed={feed === "trending"}
-              className={`secondary-button !min-h-0 !py-2 ${feed === "trending" ? "!border-indigo-200 !bg-indigo-50 !text-indigo-700" : ""}`}
+              className={`secondary-button !min-h-0 !py-2 ${feed === "trending" ? "feed-pill-active" : ""}`}
             >
               <Flame size={15} /> Trending
             </button>
@@ -346,7 +346,7 @@ export default function Explore() {
               type="button"
               onClick={() => void loadDiscoveryFeed("recommended", trendingPeriod)}
               aria-pressed={feed === "recommended"}
-              className={`secondary-button !min-h-0 !py-2 ${feed === "recommended" ? "!border-indigo-200 !bg-indigo-50 !text-indigo-700" : ""}`}
+              className={`secondary-button !min-h-0 !py-2 ${feed === "recommended" ? "feed-pill-active" : ""}`}
             >
               <Sparkles size={15} /> Recommended
             </button>
@@ -354,7 +354,7 @@ export default function Explore() {
               type="button"
               onClick={() => void loadDiscoveryFeed("following", trendingPeriod)}
               aria-pressed={feed === "following"}
-              className={`secondary-button !min-h-0 !py-2 ${feed === "following" ? "!border-indigo-200 !bg-indigo-50 !text-indigo-700" : ""}`}
+              className={`secondary-button !min-h-0 !py-2 ${feed === "following" ? "feed-pill-active" : ""}`}
             >
               <UsersRound size={15} /> Following
             </button>

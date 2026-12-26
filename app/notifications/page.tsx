@@ -2,8 +2,9 @@
 
 import { clearAllNotifications, clearReadNotifications, deleteNotification, getErrorMessage, getNotifications, markAllNotificationsRead, markAllNotificationsUnread, markNotificationRead, markNotificationUnread } from '@/app/api/api';
 import { Pagination, UserNotification } from '@/app/types/user';
+import { hasAuthToken } from '@/app/utils/auth';
+import { formatCompactRelativeTime } from '@/app/utils/date';
 import { Avatar, Empty, Modal, Skeleton, message } from 'antd';
-import { formatDistanceToNowStrict, isYesterday } from 'date-fns';
 import { ArrowLeft, Bell, CheckCheck, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,23 +34,7 @@ function getNotificationHref(notification: UserNotification) {
 
 
 function formatNotificationTime(date: string) {
-    const createdAt = new Date(date);
-    if (isYesterday(createdAt)) return 'Yesterday';
-
-    return formatDistanceToNowStrict(createdAt, { addSuffix: true })
-        .replace(/^about /, '')
-        .replace(' hours', 'hrs')
-        .replace(' hour', 'hr')
-        .replace(' minutes', 'min')
-        .replace(' minute', 'min')
-        .replace(' seconds', 'sec')
-        .replace(' second', 'sec')
-        .replace(' days', 'days')
-        .replace(' day', 'day')
-        .replace(' months', 'months')
-        .replace(' month', 'month')
-        .replace(' years', 'yrs')
-        .replace(' year', 'yr');
+    return formatCompactRelativeTime(date);
 }
 
 
@@ -77,7 +62,7 @@ export default function NotificationsPage() {
         let cancelled = false;
 
         const loadNotifications = async () => {
-            const hasToken = Boolean(localStorage.getItem('token'));
+            const hasToken = hasAuthToken();
             await Promise.resolve();
 
             if (cancelled) return;
@@ -122,7 +107,10 @@ export default function NotificationsPage() {
         setError('');
         try {
             const response = await getNotifications(pagination.page + 1, pagination.limit);
-            setNotifications((currentNotifications) => [...currentNotifications, ...response.items]);
+            setNotifications((currentNotifications) => {
+                const existingIds = new Set(currentNotifications.map((item) => item._id));
+                return [...currentNotifications, ...response.items.filter((item) => !existingIds.has(item._id))];
+            });
             setPagination(response.pagination);
         } catch (err: unknown) {
             setError(getErrorMessage(err, 'Failed to load more notifications.'));
@@ -259,12 +247,28 @@ export default function NotificationsPage() {
     const unreadCount = notifications.filter((notification) => !notification.isRead).length;
     const hasUnread = unreadCount > 0;
 
+    const retryLoad = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            await refreshNotifications();
+        } catch (err: unknown) {
+            setError(getErrorMessage(err, 'Failed to load notifications.'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
     if (error && notifications.length === 0) {
         return (
             <div className="surface shell-container max-w-lg p-10 text-center">
                 <h1 className="text-2xl font-semibold text-slate-900">Notifications</h1>
                 <p className="mt-3 text-slate-500">{error}</p>
-                {requiresLogin && <Link href="/login" className="primary-button mt-7">Log in to continue</Link>}
+                {requiresLogin ? (
+                    <Link href="/login" className="primary-button mt-7">Log in to continue</Link>
+                ) : (
+                    <button type="button" onClick={() => void retryLoad()} className="primary-button mx-auto mt-7">Try again</button>
+                )}
             </div>
         );
     }
@@ -332,7 +336,7 @@ export default function NotificationsPage() {
                         return (
                             <div
                                 key={notification._id}
-                                className={`surface flex w-full items-center gap-3 p-3 transition hover:border-indigo-200 ${!notification.isRead ? 'border-indigo-200 bg-indigo-50/60' : 'bg-white/80'}`}
+                                className={`surface flex w-full flex-wrap items-center gap-3 p-3 transition hover:border-blue-200 sm:flex-nowrap ${!notification.isRead ? 'border-blue-200 bg-blue-50/60' : 'bg-white/80'}`}
                             >
                                 <button
                                     type="button"

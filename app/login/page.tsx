@@ -72,7 +72,7 @@ const LoginContent = () => {
             </section>
             <Card className="surface !rounded-[1.75rem] !border-slate-200/70 !shadow-[0_22px_50px_-34px_rgba(15,23,42,0.22)]">
                 <div className="mb-8">
-                    <Title level={2} className="!mb-2 !mt-1 !tracking-tight !text-slate-900">Log in</Title>
+                    <Title level={2} className="!mb-2 !mt-1 !tracking-tight text-slate-900">Log in</Title>
                     <Text className="!text-slate-500">Continue your InterestHub journey.</Text>
                 </div>
                 <Form
