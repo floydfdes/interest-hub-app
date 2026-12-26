@@ -2,6 +2,11 @@ import Explore from '@/app/explore/page';
 import { getRecommendedPosts, getTagPosts, getTrendingPosts, muteUser } from '@/app/api/api';
 import { IUser } from '@/app/types/user';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MessageChannel } from 'worker_threads';
+
+if (typeof globalThis.MessageChannel === 'undefined') {
+    Object.defineProperty(globalThis, 'MessageChannel', { value: MessageChannel });
+}
 
 jest.mock('@/app/api/api', () => ({
     advancedSearchPosts: jest.fn(() => Promise.resolve([])),
@@ -48,7 +53,8 @@ describe('Explore discovery feeds', () => {
         render(<Explore />);
 
         await waitFor(() => expect(mockedGetTrendingPosts).toHaveBeenCalledWith('week'));
-        fireEvent.change(screen.getByRole('combobox', { name: 'Trending period' }), { target: { value: 'day' } });
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Trending period' }));
+        fireEvent.click(await screen.findByText('Today'));
         await waitFor(() => expect(mockedGetTrendingPosts).toHaveBeenCalledWith('day'));
     });
 

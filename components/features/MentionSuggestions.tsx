@@ -49,7 +49,7 @@ export default function MentionSuggestions({ value, onChange }: MentionSuggestio
                     key={user._id}
                     type="button"
                     onClick={() => onChange(applyMention(value, user.username || user.name))}
-                    className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#A2E6B8] hover:bg-[#F7F7F2] hover:text-[#0A504A]"
+                    className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                 >
                     <Avatar src={user.profilePic || null} size={20}>{user.name.charAt(0)}</Avatar>
                     @{user.username}

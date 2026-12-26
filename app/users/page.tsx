@@ -4,11 +4,11 @@ import { ApiError, blockUser, followUser, getErrorMessage, getMe, muteUser, sear
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { IUser } from "@/app/types/user";
-import { Flag, MoreHorizontal, Search, UsersRound } from "lucide-react";
+import { Flag, MoreHorizontal, RefreshCw, Search, UsersRound, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Avatar from "react-avatar";
-import { App } from "antd";
+import { App, Select } from "antd";
 import Swal from "sweetalert2";
 import ReportModal from "@/components/features/ReportModal";
 
@@ -25,6 +25,7 @@ function UserSearchContent() {
     const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
     const [reportUser, setReportUser] = useState<IUser | null>(null);
     const [error, setError] = useState("");
+    const [loadFailed, setLoadFailed] = useState(false);
     const [selectedInterest, setSelectedInterest] = useState("All");
     const [sortBy, setSortBy] = useState("name");
     const actionMenuRef = useRef<HTMLDivElement>(null);
@@ -47,9 +48,11 @@ function UserSearchContent() {
             try {
                 const initialUsers = await searchUsers(initialQuery) as IUser[];
                 setResults(initialUsers);
+                setLoadFailed(false);
                 setRequestedIds(initialUsers.filter((user) => user.hasRequestedFollow).map((user) => user._id));
             } catch {
-                // Do not show a search failure until the user explicitly searches.
+                // Keep quiet on the alert banner for initial load, but flag offline state instead of showing "No people found".
+                setLoadFailed(true);
             }
         };
         void fetchInitial();
@@ -69,9 +72,11 @@ function UserSearchContent() {
     }, [actionMenuUserId]);
 
     const handleSearch = async () => {
+        setError("");
         try {
             const users = await searchUsers(query) as IUser[];
             setResults(users);
+            setLoadFailed(false);
             setRequestedIds(users.filter((user) => user.hasRequestedFollow).map((user) => user._id));
         } catch (err: unknown) {
             setError(getErrorMessage(err, "Search failed"));
@@ -158,7 +163,7 @@ function UserSearchContent() {
     };
 
     const uniqueInterests = useMemo(() => {
-        const all = results.flatMap((u) => u.interests || []);
+        const all = results.flatMap((u) => u.interests || []).map((i) => i.trim()).filter(Boolean);
         return ["All", ...Array.from(new Set(all))];
     }, [results]);
 
@@ -204,32 +209,47 @@ function UserSearchContent() {
                 >
                     <Search size={15} /> Search
                 </button>
-                <select
+                <Select
+                    aria-label="Filter by interest"
                     value={selectedInterest}
-                    onChange={(e) => setSelectedInterest(e.target.value)}
-                    className="soft-input w-full px-4 text-sm text-slate-600 outline-none sm:w-auto"
-                >
-                    {uniqueInterests.map((interest) => (
-                        <option key={interest}>{interest}</option>
-                    ))}
-                </select>
-                <select
+                    onChange={(value) => setSelectedInterest(value)}
+                    size="large"
+                    className="w-full sm:w-40"
+                    options={uniqueInterests.map((interest) => ({ value: interest, label: interest }))}
+                />
+                <Select
+                    aria-label="Sort people"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="soft-input w-full px-4 text-sm text-slate-600 outline-none sm:w-auto"
-                >
-                    <option value="name">Sort by Name</option>
-                    <option value="followers">Sort by Followers</option>
-                </select>
+                    onChange={(value) => setSortBy(value)}
+                    size="large"
+                    className="w-full sm:w-44"
+                    options={[
+                        { value: "name", label: "Sort by Name" },
+                        { value: "followers", label: "Sort by Followers" },
+                    ]}
+                />
             </form>
 
             {error && <p role="alert" className="surface mb-4 p-3 text-sm font-medium text-rose-600">{error}</p>}
 
             {/* Results */}
             {filteredResults.length === 0 && !error && (
-                <div className="surface px-6 py-14 text-center text-sm text-slate-500">
-                    No people found. Try a different name, username, or interest.
-                </div>
+                loadFailed ? (
+                    <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+                            <WifiOff size={20} />
+                        </span>
+                        <p className="max-w-sm text-sm text-slate-500">Unable to reach the server. Please check your connection and try again.</p>
+                        <button type="button" onClick={() => void handleSearch()} className="secondary-button mt-1">
+                            <RefreshCw size={15} />
+                            Retry
+                        </button>
+                    </div>
+                ) : (
+                    <div className="surface px-6 py-14 text-center text-sm text-slate-500">
+                        No people found. Try a different name, username, or interest.
+                    </div>
+                )
             )}
 
             <div className="grid w-full gap-4 lg:grid-cols-2">

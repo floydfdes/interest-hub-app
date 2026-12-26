@@ -1,6 +1,6 @@
 'use client';
 
-import { createDraftPost, createPost, getErrorMessage } from '@/app/api/api';
+import { createDraftPost, createPost, getErrorMessage, improvePostWithAi, moderateContentWithAi, suggestPostWithAi } from '@/app/api/api';
 import { compressAndConvertToBase64 } from '@/app/api/imageUtil';
 import { getModerationNoticeMessage } from '@/app/utils/moderation';
 import { IPost } from '@/app/types/user';
@@ -28,9 +28,48 @@ const PostForm = () => {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [savingDraft, setSavingDraft] = useState(false);
+    const [aiBusy, setAiBusy] = useState<'' | 'suggest' | 'improve' | 'moderate'>('');
+    const [aiNotice, setAiNotice] = useState('');
     const [fileList, setFileList] = useState<UploadFile[]>([]);
     const { message } = App.useApp();
     const [form] = Form.useForm<PostFormValues>();
+
+    const runAiAction = async (mode: 'suggest' | 'improve' | 'moderate') => {
+        const values = form.getFieldsValue();
+        const content = (values.content || '').trim();
+        if (!content) {
+            message.warning('Write some post content first.');
+            return;
+        }
+        setAiBusy(mode);
+        setAiNotice('');
+        try {
+            if (mode === 'suggest') {
+                const res = await suggestPostWithAi({ title: values.title || undefined, content });
+                form.setFieldsValue({
+                    title: res.title || values.title,
+                    category: categories.includes(res.category || '') ? res.category : values.category,
+                });
+                setAiNotice(res.tags?.length ? `Suggested tags: ${res.tags.join(', ')}` : 'Applied AI suggestions.');
+            } else if (mode === 'improve') {
+                const res = await improvePostWithAi({ title: values.title || undefined, content, tone: 'friendly' });
+                form.setFieldsValue({
+                    title: res.title || values.title,
+                    content: res.content || content,
+                });
+                setAiNotice(res.notes?.join(' • ') || 'Draft polished with AI.');
+            } else {
+                const res = await moderateContentWithAi({ content, context: 'post' });
+                setAiNotice(
+                    `Safety check: ${res.riskLevel || 'low'} risk (${res.suggestedAction || 'allow'})${res.explanation ? ` — ${res.explanation}` : ''}`
+                );
+            }
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'AI assistant is unavailable right now.'));
+        } finally {
+            setAiBusy('');
+        }
+    };
 
     const getSelectedImage = async () => {
         const originalImage = fileList[0]?.originFileObj as File | undefined;
@@ -154,6 +193,19 @@ const PostForm = () => {
                         ]}
                     />
                 </Form.Item>
+                <div className="mb-6 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                            <Sparkles size={15} className="text-blue-600" /> AI assistant
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                            <Button size="small" loading={aiBusy === 'suggest'} disabled={Boolean(aiBusy)} onClick={() => void runAiAction('suggest')}>Suggest title/category</Button>
+                            <Button size="small" loading={aiBusy === 'improve'} disabled={Boolean(aiBusy)} onClick={() => void runAiAction('improve')}>Improve draft</Button>
+                            <Button size="small" loading={aiBusy === 'moderate'} disabled={Boolean(aiBusy)} onClick={() => void runAiAction('moderate')}>Safety check</Button>
+                        </div>
+                    </div>
+                    {aiNotice && <p className="mt-2.5 text-xs text-slate-600">{aiNotice}</p>}
+                </div>
                 <Form.Item label="Cover image">
                     <Upload
                         data-testid="post-image-upload"

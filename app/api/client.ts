@@ -7,6 +7,7 @@ type RequestBody = Record<string, unknown>;
 interface RequestOptions {
     body?: RequestBody;
     queryParams?: Record<string, QueryValue>;
+    _retried?: boolean;
 }
 
 export class ApiError extends Error {
@@ -67,6 +68,36 @@ function getApiErrorMessage(data: unknown) {
     return "Request failed";
 }
 
+let refreshPromise: Promise<string | null> | null = null;
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+    if (typeof window === "undefined") return null;
+    if (!refreshPromise) {
+        refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                "x-requested-with": "InterestHubFrontend",
+            },
+        })
+            .then(async (res) => {
+                if (!res.ok) return null;
+                const payload = (await res.json().catch(() => null)) as { token?: string } | null;
+                if (payload?.token) {
+                    localStorage.setItem("token", payload.token);
+                    return payload.token;
+                }
+                return null;
+            })
+            .catch(() => null)
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+    return refreshPromise;
+}
+
 export const request = async <T>(
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     endpoint: string,
@@ -91,10 +122,24 @@ export const request = async <T>(
             response = await fetch(url.toString(), {
                 method,
                 headers,
+                credentials: "include",
                 body: options.body ? JSON.stringify(options.body) : undefined,
             });
         } catch {
             throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
+        }
+
+        if (
+            response.status === 401 &&
+            !options._retried &&
+            typeof window !== "undefined" &&
+            !endpoint.startsWith("/auth/") &&
+            Boolean(token)
+        ) {
+            const refreshed = await tryRefreshAccessToken();
+            if (refreshed) {
+                return await request<T>(method, endpoint, { ...options, _retried: true });
+            }
         }
 
         if (!response.ok) {

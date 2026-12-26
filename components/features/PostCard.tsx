@@ -107,159 +107,166 @@ const PostCard = ({ post, onDelete, currentUser, isBookmarked, onBookmarkChange,
     };
 
     return (
-        <article className="surface overflow-visible p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_48px_-26px_rgba(15,23,42,0.28)] sm:p-6">
-            <header className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <Avatar
-                        size={44}
-                        src={post.author?.profilePic}
-                        icon={<UserOutlined />}
-                        className="bg-indigo-100 text-indigo-600"
-                    />
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-slate-900">{post.author?.name || 'Unknown User'}</p>
-                            {pinned && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F7F2] px-2 py-0.5 text-[0.68rem] font-semibold text-[#0A504A]">
-                                    <Pin size={11} /> Pinned
-                                </span>
-                            )}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
-                            <span>{post.createdAt ? formatDistanceToNow(new Date(post.createdAt), { addSuffix: true }) : ''}</span>
-                            <span>·</span>
-                            <Globe2 size={12} />
-                        </div>
-                    </div>
-                </div>
-                {post.category && <span className="tag-pill">{post.category}</span>}
-            </header>
+        <article className="surface overflow-hidden border border-slate-200/60 bg-white/78 shadow-[0_24px_52px_-36px_rgba(15,23,42,0.24)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-36px_rgba(15,23,42,0.3)] backdrop-blur">
+            <div className="h-1.5 bg-blue-100" />
+            <div className="p-5 sm:p-6">
+                <header className="flex items-start justify-between gap-4 border-b border-slate-100/70 pb-4">
+                        <Link href={post.author?._id ? `/users/${post.author._id}` : '/users'} className="flex items-center gap-3">
+                            <Avatar
+                                size={46}
+                                src={post.author?.profilePic || undefined}
+                                icon={!post.author?.name ? <UserOutlined /> : undefined}
+                                className="shrink-0 !bg-blue-600 !font-bold !text-white"
+                            >
+                                {post.author?.name?.charAt(0)?.toUpperCase() || 'U'}
+                            </Avatar>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-semibold text-slate-950 hover:text-blue-600">{post.author?.name || 'Unknown User'}</p>
+                                    {pinned && (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[0.68rem] font-semibold text-blue-700">
+                                            <Pin size={11} /> Pinned
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
+                                    <span>{post.createdAt ? formatDistanceToNow(new Date(post.createdAt), { addSuffix: true }) : ''}</span>
+                                    <span>·</span>
+                                    <Globe2 size={12} />
+                                </div>
+                            </div>
+                        </Link>
+                    {post.category && <span className="tag-pill">{post.category}</span>}
+                </header>
 
-            <Link href={`/posts/${post._id}`} className="block">
-                {post.title && <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-900">{post.title}</h3>}
+                <Link href={`/posts/${post._id}`} className="block">
+                    {post.title && <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-950 hover:text-blue-700">{post.title}</h3>}
+                </Link>
                 <p className="mt-2 whitespace-pre-line text-[0.96rem] leading-7 text-slate-600"><RichText text={post.content} /></p>
-                <div className="mt-5 overflow-hidden rounded-2xl bg-slate-100">
-                    <Image
-                        src={postImage}
-                        alt={post.title || 'Post content'}
-                        width={900}
-                        height={540}
-                        unoptimized={postImage.startsWith('data:')}
-                        className="max-h-[29rem] w-full object-cover transition duration-300 hover:scale-[1.01]"
-                    />
-                </div>
-            </Link>
+                <Link href={`/posts/${post._id}`} className="block">
+                    <div className="mt-5 overflow-hidden rounded-[1.5rem] border border-slate-100/70 bg-slate-100/70">
+                        <Image
+                            src={postImage}
+                            alt={post.title || 'Post content'}
+                            width={900}
+                            height={540}
+                            unoptimized={postImage.startsWith('data:')}
+                            className="max-h-[29rem] w-full object-cover transition duration-300 hover:scale-[1.01]"
+                        />
+                    </div>
+                </Link>
 
-            <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Button
-                        type="text"
-                        icon={isLiked ? <LikeFilled /> : <LikeOutlined />}
-                        onClick={handleLike}
-                        className={`!flex !items-center !rounded-xl !px-3 ${isLiked ? '!bg-indigo-50 !text-indigo-600' : '!text-slate-500'}`}
-                    >
-                        {likesCount}
-                    </Button>
-                    <Link href={`/posts/${post._id}`}>
-                        <Button type="text" icon={<CommentOutlined />} className="!rounded-xl !px-3 !text-slate-500">
-                            {post.commentsCount ?? post.comments?.length ?? 0}
-                        </Button>
-                    </Link>
-                    <BookmarkButton
-                        postId={post._id}
-                        currentUser={currentUser}
-                        initialBookmarked={isBookmarked ?? post.isSavedByMe ?? post.isBookmarked}
-                        onBookmarkChange={onBookmarkChange}
-                    />
-                </div>
-                <div ref={actionMenuRef} className="relative flex items-center gap-2">
-                {currentUser && (
-                    <>
+                <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[1.4rem] bg-white/70 px-4 py-3 backdrop-blur">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <Button
                             type="text"
-                            aria-label="More post actions"
-                            aria-expanded={actionsOpen}
-                            icon={<MoreHorizontal size={18} />}
-                            onClick={() => setActionsOpen((open) => !open)}
-                            className="!rounded-xl !text-slate-500"
+                            icon={isLiked ? <LikeFilled /> : <LikeOutlined />}
+                            onClick={handleLike}
+                            className={`!flex !items-center !rounded-full !border !px-3 !py-2 ${isLiked ? '!border-blue-200 !bg-blue-50 !text-blue-600' : '!border-slate-200 !bg-white/80 !text-slate-500'}`}
+                        >
+                            {likesCount}
+                        </Button>
+                        <Link href={`/posts/${post._id}`}>
+                            <Button type="text" icon={<CommentOutlined />} className="!rounded-full !border !border-slate-200 !bg-white/80 !px-3 !py-2 !text-slate-500">
+                                {post.commentsCount ?? post.comments?.length ?? 0}
+                            </Button>
+                        </Link>
+                        <BookmarkButton
+                            postId={post._id}
+                            currentUser={currentUser}
+                            initialBookmarked={isBookmarked ?? post.isSavedByMe ?? post.isBookmarked}
+                            onBookmarkChange={onBookmarkChange}
                         />
-                        {actionsOpen && (
-                            <div className="absolute bottom-11 right-0 z-30 min-w-44 rounded-xl border border-slate-100 bg-white p-1.5 shadow-lg">
-                                {isOwner ? (
-                                    <>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setActionsOpen(false);
-                                                setShareOpen(true);
-                                            }}
-                                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
-                                        >
-                                            <Share2 size={15} /> Share
-                                        </button>
-                                        {canPin && (
+                    </div>
+                    <div ref={actionMenuRef} className="relative flex items-center gap-2">
+                    {currentUser && (
+                        <>
+                            <Button
+                                type="text"
+                                aria-label="More post actions"
+                                aria-expanded={actionsOpen}
+                                icon={<MoreHorizontal size={18} />}
+                                onClick={() => setActionsOpen((open) => !open)}
+                                className="!rounded-full !border !border-slate-200 !bg-white/80 !text-slate-500"
+                            />
+                            {actionsOpen && (
+                                <div className="absolute bottom-11 right-0 z-30 min-w-44 rounded-2xl border border-slate-200/70 bg-white/92 p-1.5 shadow-[0_18px_42px_-30px_rgba(15,23,42,0.28)] backdrop-blur-xl">
+                                    {isOwner ? (
+                                        <>
                                             <button
                                                 type="button"
-                                                onClick={() => void handlePinToggle()}
-                                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                                onClick={() => {
+                                                    setActionsOpen(false);
+                                                    setShareOpen(true);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
                                             >
-                                                {pinned ? <PinOff size={15} /> : <Pin size={15} />} {pinned ? 'Unpin from profile' : 'Pin to profile'}
+                                                <Share2 size={15} /> Share
                                             </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleArchive()}
-                                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
-                                        >
-                                            <Archive size={15} /> Archive
-                                        </button>
-                                        {onDelete && (
+                                            {canPin && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void handlePinToggle()}
+                                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                                >
+                                                    {pinned ? <PinOff size={15} /> : <Pin size={15} />} {pinned ? 'Unpin from profile' : 'Pin to profile'}
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
-                                                onClick={() => onDelete(post._id)}
-                                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50"
+                                                onClick={() => void handleArchive()}
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
                                             >
-                                                <DeleteOutlined /> Remove
+                                                <Archive size={15} /> Archive
                                             </button>
-                                        )}
-                                    </>
-                                ) : (
-                                    <>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setActionsOpen(false);
-                                                setShareOpen(true);
-                                            }}
-                                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
-                                        >
-                                            <Share2 size={15} /> Share
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleHide()}
-                                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
-                                        >
-                                            <EyeOff size={15} /> Hide post
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setActionsOpen(false);
-                                                setReportOpen(true);
-                                            }}
-                                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50"
-                                        >
-                                            <Flag size={15} /> Report
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-                        )}
-                    </>
-                )}
-                </div>
-            </footer>
+                                            {onDelete && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onDelete(post._id)}
+                                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50"
+                                                >
+                                                    <DeleteOutlined /> Remove
+                                                </button>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setActionsOpen(false);
+                                                    setShareOpen(true);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                            >
+                                                <Share2 size={15} /> Share
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => void handleHide()}
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                            >
+                                                <EyeOff size={15} /> Hide post
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setActionsOpen(false);
+                                                    setReportOpen(true);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50"
+                                            >
+                                                <Flag size={15} /> Report
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                        </>
+                    )}
+                    </div>
+                </footer>
+            </div>
             {shareOpen && (
                 <ShareModal
                     targetType="post"

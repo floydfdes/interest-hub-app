@@ -5,10 +5,12 @@ import {
     deactivateUser,
     deleteUser,
     forgotPassword,
+    getEmailPreferences,
     getErrorMessage,
     getMe,
     getNotificationPreferences,
     resetPassword,
+    updateEmailPreferences,
     updateNotificationPreferences,
     updateUser
 } from "@/app/api/api";
@@ -71,6 +73,8 @@ export default function SettingsPage() {
     const [privacySaving, setPrivacySaving] = useState(false);
     const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
     const [preferencesSaving, setPreferencesSaving] = useState<keyof NotificationPreferences | null>(null);
+    const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null);
+    const [emailSaving, setEmailSaving] = useState(false);
     const router = useRouter();
 
     useEffect(() => {
@@ -81,13 +85,15 @@ export default function SettingsPage() {
                 return;
             }
             try {
-                const [response, notificationPreferences] = await Promise.all([
+                const [response, notificationPreferences, emailPreferences] = await Promise.all([
                     getMe(),
                     getNotificationPreferences().catch(() => null),
+                    getEmailPreferences().catch(() => null),
                 ]);
                 if (!cancelled) {
                     setIsPrivate(Boolean(response.user.isPrivate));
                     if (notificationPreferences) setPreferences(notificationPreferences);
+                    if (emailPreferences) setEmailEnabled(Boolean(emailPreferences.enabled));
                 }
             } catch {
                 // Settings actions surface their own request failures.
@@ -100,6 +106,22 @@ export default function SettingsPage() {
             cancelled = true;
         };
     }, []);
+
+    const handleEmailPreferenceChange = async (enabled: boolean) => {
+        const previous = emailEnabled;
+        setEmailEnabled(enabled);
+        setEmailSaving(true);
+        setError("");
+        try {
+            const updated = await updateEmailPreferences(enabled);
+            setEmailEnabled(Boolean(updated.enabled));
+        } catch (err: unknown) {
+            setEmailEnabled(previous);
+            setError(getErrorMessage(err, "Failed to update email preference"));
+        } finally {
+            setEmailSaving(false);
+        }
+    };
 
     const handlePrivacyChange = async (nextPrivate: boolean) => {
         setPrivacySaving(true);
@@ -326,6 +348,23 @@ export default function SettingsPage() {
                     />
                 </div>
                 {!modal && error && <p className="mb-5 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-600">{error}</p>}
+
+                {emailEnabled !== null && (
+                    <div className="mb-5 flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-5 py-4">
+                        <div>
+                            <p className="font-medium text-slate-700">Email notifications</p>
+                            <p className="mt-1 text-sm text-slate-500">Receive email updates for important account activity.</p>
+                        </div>
+                        <input
+                            type="checkbox"
+                            aria-label="Email notifications"
+                            checked={emailEnabled}
+                            onChange={(event) => void handleEmailPreferenceChange(event.target.checked)}
+                            disabled={emailSaving}
+                            className="h-5 w-5 accent-indigo-600"
+                        />
+                    </div>
+                )}
 
                 {preferences && (
                     <div className="mb-5 rounded-xl bg-slate-50 px-5 py-4">

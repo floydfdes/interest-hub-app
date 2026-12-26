@@ -89,8 +89,11 @@ export default function ProfilePage() {
     if (error) {
         return (
             <div className="surface shell-container max-w-md p-10 text-center">
-                <h1 className="mb-4 text-2xl font-semibold text-slate-900">Profile unavailable</h1>
+                <h1 className="mb-3 text-2xl font-semibold text-slate-900">Profile unavailable</h1>
                 <p className="text-slate-500">{error}</p>
+                <Link href="/login" className="primary-button mt-6">
+                    Log in to continue
+                </Link>
             </div>
         );
     }

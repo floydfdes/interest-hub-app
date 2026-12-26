@@ -150,9 +150,6 @@ export default function TermsOfService() {
         <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-500">
           These terms explain the rules for using InterestHub across the website and mobile web experience. They are written to cover the core product features, social interactions, safety controls, and moderation systems currently planned or available.
         </p>
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-          This page is a detailed product draft, not legal advice. It should be reviewed by qualified counsel before launch or commercial use.
-        </div>
       </section>
 
       <section className="surface mt-6 p-6 sm:p-7">

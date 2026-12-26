@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Avatar, Empty, Skeleton } from "antd";
-import { Hash, MessageCircle, Search, ThumbsUp, UserRound } from "lucide-react";
-import { globalSearch, getErrorMessage } from "@/app/api/api";
+import { FileText, Hash, MessageCircle, Search, Sparkles, ThumbsUp, UserRound } from "lucide-react";
+import { AiSearchQueryResponse, expandSearchQueryWithAi, globalSearch, getErrorMessage } from "@/app/api/api";
 import { GlobalSearchResponse } from "@/app/types/user";
 
 const emptyResults: GlobalSearchResponse = {
@@ -25,6 +25,30 @@ function GlobalSearchContent() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [hasSearched, setHasSearched] = useState(false);
+    const [aiExpanding, setAiExpanding] = useState(false);
+    const [aiExpansion, setAiExpansion] = useState<AiSearchQueryResponse | null>(null);
+
+    const expandWithAi = async () => {
+        const trimmedQuery = query.trim();
+        if (trimmedQuery.length < 2) {
+            setError("Enter at least 2 characters to expand your search.");
+            return;
+        }
+        setAiExpanding(true);
+        setError("");
+        try {
+            const expanded = await expandSearchQueryWithAi(trimmedQuery);
+            setAiExpansion(expanded);
+            if (expanded.rewrittenQuery) {
+                setQuery(expanded.rewrittenQuery);
+                void runSearch(expanded.rewrittenQuery);
+            }
+        } catch (err: unknown) {
+            setError(getErrorMessage(err, "AI search expansion is unavailable right now."));
+        } finally {
+            setAiExpanding(false);
+        }
+    };
 
     const runSearch = async (nextQuery: string) => {
         const trimmedQuery = nextQuery.trim();
@@ -87,7 +111,26 @@ function GlobalSearchContent() {
                 <button type="submit" className="primary-button" disabled={loading}>
                     <Search size={16} /> {loading ? "Searching..." : "Search"}
                 </button>
+                <button type="button" onClick={() => void expandWithAi()} className="secondary-button" disabled={aiExpanding || loading}>
+                    <Sparkles size={15} /> {aiExpanding ? "Expanding..." : "AI expand"}
+                </button>
             </form>
+
+            {aiExpansion && (
+                <div className="surface mb-5 p-4 text-sm">
+                    <p className="font-semibold text-slate-800">AI suggestions</p>
+                    {aiExpansion.concepts?.length ? <p className="mt-1 text-slate-600">Concepts: {aiExpansion.concepts.join(", ")}</p> : null}
+                    {aiExpansion.tags?.length ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {aiExpansion.tags.map((tag) => (
+                                <button key={tag} type="button" onClick={() => { setQuery(tag); void runSearch(tag); }} className="tag-pill">
+                                    #{tag}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
+            )}
 
             {error && <p className="surface mb-5 p-4 text-sm font-medium text-rose-600">{error}</p>}
 
@@ -123,7 +166,7 @@ function GlobalSearchContent() {
                     </section>
 
                     <section className="surface p-5">
-                        <h2 className="mb-4 text-lg font-bold text-slate-900">Posts</h2>
+                        <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900"><FileText size={18} /> Posts</h2>
                         {results.posts.length === 0 ? <p className="text-sm text-slate-500">No posts found.</p> : (
                             <div className="space-y-3">
                                 {results.posts.map((post) => {

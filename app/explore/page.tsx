@@ -1,6 +1,7 @@
 "use client";
 
-import { Archive, Edit, EyeOff, Flag, Flame, Hash, LayoutGrid, List, MessageCircle, MoreHorizontal, PenLine, Pin, PinOff, RotateCcw, Search, Share2, SlidersHorizontal, Sparkles, ThumbsUp, Trash2, UsersRound, VolumeX } from "lucide-react";
+import { Archive, Edit, EyeOff, Flag, Flame, Hash, LayoutGrid, List, MessageCircle, MoreHorizontal, PenLine, Pin, PinOff, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, Sparkles, ThumbsUp, Trash2, UsersRound, VolumeX, WifiOff } from "lucide-react";
+import { Select } from "antd";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { advancedSearchPosts, archivePost, deletePost, getBookmarkedPosts, getErrorMessage, getFollowingPosts, getRecommendedPosts, getTagPosts, getTrendingPosts, getTrendingTags, hidePost, muteUser, pinPost, PostAdvancedSearchFilters, searchPosts, TrendingPeriod, unpinPost } from "../api/api";
 import { IPost, Pagination, TrendingTag } from "../types/user";
@@ -50,11 +51,16 @@ export default function Explore() {
     const fetchPosts = async () => {
       try {
         const hasToken = Boolean(localStorage.getItem("token"));
-        const [nextPosts, bookmarks, nextTags] = await Promise.all([
+        const [weeklyPosts, bookmarks, nextTags] = await Promise.all([
           getTrendingPosts("week"),
           hasToken ? getBookmarkedPosts().catch(() => []) : Promise.resolve([]),
           getTrendingTags().catch(() => []),
         ]);
+        let nextPosts = weeklyPosts;
+        if (weeklyPosts.length === 0) {
+          nextPosts = await getTrendingPosts("all").catch(() => []);
+          if (nextPosts.length > 0) setTrendingPeriod("all");
+        }
         const nextBookmarkedIds = new Set(bookmarks.map((post) => post._id));
         setBookmarkedIds(nextBookmarkedIds);
         setTrendingTags(nextTags);
@@ -313,10 +319,16 @@ export default function Explore() {
           <h1 className="gradient-heading mt-4 text-4xl font-bold">Explore interests</h1>
           <p className="mt-2 text-base text-slate-500">Find posts, ideas, and people worth following.</p>
         </div>
-        <Link href="/create-post" className="primary-button">
-          <PenLine size={16} />
-          Create post
-        </Link>
+        {currentUser ? (
+          <Link href="/create-post" className="primary-button">
+            <PenLine size={16} />
+            Create post
+          </Link>
+        ) : (
+          <Link href="/login" className="primary-button">
+            Log in to post
+          </Link>
+        )}
       </header>
 
       <section className="surface mb-7 p-4 sm:p-5">
@@ -348,17 +360,19 @@ export default function Explore() {
             </button>
           </div>
           {feed === "trending" && (
-            <select
+            <Select<TrendingPeriod>
               aria-label="Trending period"
               value={trendingPeriod}
-              onChange={(event) => void loadDiscoveryFeed("trending", event.target.value as TrendingPeriod)}
-              className="soft-input px-4 text-sm text-slate-600 outline-none"
-            >
-              <option value="day">Today</option>
-              <option value="week">This week</option>
-              <option value="month">This month</option>
-              <option value="all">All time</option>
-            </select>
+              onChange={(value) => void loadDiscoveryFeed("trending", value)}
+              className="min-w-[10rem]"
+              size="large"
+              options={[
+                { value: "day", label: "Today" },
+                { value: "week", label: "This week" },
+                { value: "month", label: "This month" },
+                { value: "all", label: "All time" },
+              ]}
+            />
           )}
         </div>
       </section>
@@ -366,7 +380,7 @@ export default function Explore() {
       {trendingTags.length > 0 && (
         <section className="surface mb-7 p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <Hash size={16} className="text-[#00AA6B]" />
+            <Hash size={16} className="text-blue-600" />
             Trending tags
           </div>
           <div className="flex flex-wrap gap-2">
@@ -378,8 +392,8 @@ export default function Explore() {
                 aria-pressed={selectedTag === tag.tag}
                 className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
                   selectedTag === tag.tag
-                    ? "border-[#A2E6B8] bg-[#F7F7F2] text-[#0A504A]"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-[#A2E6B8] hover:text-[#0A504A]"
+                    ? "border-blue-200 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"
                 }`}
               >
                 #{tag.tag}
@@ -478,7 +492,6 @@ export default function Explore() {
           </form>
         )}
 
-        {searchError && <p className="mt-4 text-sm font-medium text-rose-600">{searchError}</p>}
       </section>
 
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -521,10 +534,29 @@ export default function Explore() {
       </div>
 
       {!searching && posts.length === 0 && (
-        <div className="surface px-6 py-14 text-center text-slate-500">
-          {resultLabel ? "No posts matched your search." : "No posts available in this feed yet."}
-          {searchError.includes("Log in") && <div><Link href="/login" className="primary-button mt-5">Log in to continue</Link></div>}
-        </div>
+        searchError && !searchError.includes("Log in") ? (
+          <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+              <WifiOff size={20} />
+            </span>
+            <p className="max-w-sm text-sm text-slate-500">{searchError}</p>
+            <button type="button" onClick={() => void loadDiscoveryFeed(feed, trendingPeriod)} className="secondary-button mt-1">
+              <RefreshCw size={15} />
+              Retry
+            </button>
+          </div>
+        ) : (
+          <div className="surface px-6 py-14 text-center text-slate-500">
+            {searchError.includes("Log in")
+              ? searchError
+              : resultLabel ? "No posts matched your search." : "No posts available in this feed yet."}
+            {searchError.includes("Log in") && <div><Link href="/login" className="primary-button mt-5">Log in to continue</Link></div>}
+          </div>
+        )
+      )}
+
+      {searchError && posts.length > 0 && (
+        <p role="alert" className="surface mb-5 p-3.5 text-sm font-medium text-rose-600">{searchError}</p>
       )}
 
       <div className={viewMode === "cards" ? "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" : "space-y-4"}>
@@ -535,23 +567,27 @@ export default function Explore() {
               viewMode === "list" ? "p-4 sm:p-5" : ""
             }`}
           >
-            <Link href={`/posts/${post._id}`} className={viewMode === "cards" ? "block" : "flex flex-col gap-4 sm:flex-row"}>
-              <Image
-                src={post.image || "/default_image.png"}
-                alt={post.title}
-                width={480}
-                height={300}
-                unoptimized={post.image?.startsWith("data:")}
-                className={viewMode === "cards" ? "h-52 w-full object-cover" : "h-40 w-full shrink-0 rounded-2xl object-cover sm:w-56"}
-              />
+            <div className={viewMode === "cards" ? "block" : "flex flex-col gap-4 sm:flex-row"}>
+              <Link href={`/posts/${post._id}`} className={viewMode === "cards" ? "block" : "block shrink-0"}>
+                <Image
+                  src={post.image || "/default_image.png"}
+                  alt={post.title}
+                  width={480}
+                  height={300}
+                  unoptimized={post.image?.startsWith("data:")}
+                  className={viewMode === "cards" ? "h-52 w-full object-cover" : "h-40 w-full shrink-0 rounded-2xl object-cover sm:w-56"}
+                />
+              </Link>
               <div className={viewMode === "cards" ? "p-5" : "min-w-0 flex-1 py-1"}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="tag-pill">{post.category}</span>
-                  {post.isPinned && <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F7F2] px-2 py-1 text-xs font-semibold text-[#0A504A]"><Pin size={12} /> Pinned</span>}
+                  {post.isPinned && <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"><Pin size={12} /> Pinned</span>}
                 </div>
-                <h2 className={`${viewMode === "cards" ? "mt-4" : "mt-3"} text-xl font-semibold tracking-tight text-slate-900`}>{post.title}</h2>
+                <Link href={`/posts/${post._id}`} className="block">
+                  <h2 className={`${viewMode === "cards" ? "mt-4" : "mt-3"} text-xl font-semibold tracking-tight text-slate-900 hover:text-blue-700`}>{post.title}</h2>
+                </Link>
                 <p className={`mt-2 text-sm leading-6 text-slate-500 ${viewMode === "cards" ? "line-clamp-2" : "line-clamp-3"}`}><RichText text={post.content} /></p>
-                <div className={`${viewMode === "cards" ? "mt-5" : "mt-4"} flex items-center gap-2 text-sm text-slate-500`}>
+                <Link href={post.author?._id ? `/users/${post.author._id}` : "/users"} className={`${viewMode === "cards" ? "mt-5" : "mt-4"} flex items-center gap-2 text-sm text-slate-500`}>
                   <Image
                     src={post.author?.profilePic || "/DefaultAvatar.png"}
                     alt={post.author?.name || "User"}
@@ -563,9 +599,9 @@ export default function Explore() {
                   <span className="ml-auto text-xs">
                     {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                   </span>
-                </div>
+                </Link>
               </div>
-            </Link>
+            </div>
             <div className={`flex items-center justify-between border-t border-slate-100 text-sm text-slate-500 ${viewMode === "cards" ? "px-5 py-3" : "mt-4 pt-4"}`}>
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-1.5"><ThumbsUp size={14} />{post.likesCount ?? post.likes?.length ?? 0}</span>

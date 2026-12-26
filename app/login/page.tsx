@@ -8,11 +8,11 @@ import { App, Button, Card, Form, Input, Modal, Typography } from 'antd';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 
 const { Title, Text } = Typography;
 
-const Login = () => {
+const LoginContent = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [loading, setLoading] = useState(false);
@@ -60,8 +60,8 @@ const Login = () => {
     };
 
     return (
-        <div className="shell-container grid min-h-[calc(100vh-14rem)] items-center gap-10 lg:grid-cols-[1fr_29rem]">
-            <section className="hidden max-w-lg lg:block">
+        <div className="shell-container mx-auto grid min-h-[calc(100vh-14rem)] max-w-5xl items-center gap-10 py-10 lg:grid-cols-[1fr_27rem]">
+            <section className="hidden max-w-md lg:block">
                 <span className="eyebrow"><Sparkles size={12} /> Welcome back</span>
                 <h1 className="gradient-heading mt-5 text-5xl font-bold leading-[1.08]">
                     Pick up your favorite conversations.
@@ -70,10 +70,9 @@ const Login = () => {
                     Sign in to discover new interests, keep up with creators, and share your latest idea.
                 </p>
             </section>
-            <Card className="!rounded-[1.75rem] !border-slate-100 !shadow-[0_26px_60px_-34px_rgba(30,41,59,0.3)]">
+            <Card className="surface !rounded-[1.75rem] !border-slate-200/70 !shadow-[0_22px_50px_-34px_rgba(15,23,42,0.22)]">
                 <div className="mb-8">
-                    <span className="eyebrow lg:hidden">Welcome back</span>
-                    <Title level={2} className="!mb-2 !mt-4 !tracking-tight !text-slate-900">Log in</Title>
+                    <Title level={2} className="!mb-2 !mt-1 !tracking-tight !text-slate-900">Log in</Title>
                     <Text className="!text-slate-500">Continue your InterestHub journey.</Text>
                 </div>
                 <Form
@@ -163,4 +162,10 @@ const Login = () => {
     );
 };
 
-export default Login;
+export default function Login() {
+    return (
+        <Suspense fallback={<div className="shell-container min-h-[calc(100vh-14rem)]" />}>
+            <LoginContent />
+        </Suspense>
+    );
+}

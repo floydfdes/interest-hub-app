@@ -30,18 +30,15 @@ export default function BookmarkButton({
 
     if (!user) return null;
 
-    const markSaved = () => {
-        setBookmarked(true);
-        onBookmarkChange?.(postId, true);
-    };
-
     const saveNormally = async () => {
+        setBookmarked(true);
         setSaving(true);
         try {
             await bookmarkPost(postId);
-            markSaved();
+            onBookmarkChange?.(postId, true);
             message.success('Post saved');
         } catch (error: unknown) {
+            setBookmarked(false);
             message.error(getErrorMessage(error, 'Failed to save post'));
         } finally {
             setSaving(false);

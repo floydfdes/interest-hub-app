@@ -15,6 +15,7 @@ jest.mock('@/app/api/api', () => ({
     },
     blockUser: jest.fn(),
     followUser: jest.fn(),
+    getErrorMessage: jest.fn((_err: unknown, fallback: string) => fallback),
     getMe: jest.fn(),
     muteUser: jest.fn(),
     searchUsers: jest.fn(),

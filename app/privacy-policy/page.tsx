@@ -132,9 +132,6 @@ export default function PrivacyPolicy() {
         <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-500">
           This policy explains how InterestHub may collect, use, protect, and manage information across the website and mobile web experience. It is written in plain language so users understand how the product works and what choices they have.
         </p>
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-          This page is a product-ready draft, not legal advice. It should be reviewed by qualified counsel before production launch, especially if InterestHub will operate across multiple jurisdictions.
-        </div>
       </section>
 
       <div className="mt-6 space-y-5">

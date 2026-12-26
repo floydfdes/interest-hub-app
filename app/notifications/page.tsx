@@ -1,6 +1,6 @@
 'use client';
 
-import { clearAllNotifications, clearReadNotifications, deleteNotification, getErrorMessage, getNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/api/api';
+import { clearAllNotifications, clearReadNotifications, deleteNotification, getErrorMessage, getNotifications, markAllNotificationsRead, markAllNotificationsUnread, markNotificationRead, markNotificationUnread } from '@/app/api/api';
 import { Pagination, UserNotification } from '@/app/types/user';
 import { Avatar, Empty, Modal, Skeleton, message } from 'antd';
 import { formatDistanceToNowStrict, isYesterday } from 'date-fns';
@@ -166,6 +166,44 @@ export default function NotificationsPage() {
         }
     };
 
+    const markAllUnread = async () => {
+        setMarkingAll(true);
+        setError('');
+        try {
+            await markAllNotificationsUnread();
+            setNotifications((currentNotifications) => currentNotifications.map((notification) => ({
+                ...notification,
+                isRead: false,
+                readAt: null,
+            })));
+            notifyNotificationsChanged();
+            message.success('Notifications marked as unread');
+        } catch (err: unknown) {
+            setError(getErrorMessage(err, 'Failed to mark notifications as unread.'));
+        } finally {
+            setMarkingAll(false);
+        }
+    };
+
+    const toggleNotificationRead = async (notification: UserNotification) => {
+        try {
+            if (notification.isRead) {
+                await markNotificationUnread(notification._id);
+                setNotifications((currentNotifications) => currentNotifications.map((item) => (
+                    item._id === notification._id ? { ...item, isRead: false, readAt: null } : item
+                )));
+            } else {
+                await markNotificationRead(notification._id);
+                setNotifications((currentNotifications) => currentNotifications.map((item) => (
+                    item._id === notification._id ? markNotificationLocallyRead(item, new Date().toISOString()) : item
+                )));
+            }
+            notifyNotificationsChanged();
+        } catch (err: unknown) {
+            message.error(getErrorMessage(err, 'Failed to update notification.'));
+        }
+    };
+
 
     const removeNotification = async (notificationId: string) => {
         setDeletingId(notificationId);
@@ -244,7 +282,7 @@ export default function NotificationsPage() {
                     <p className="mt-2 text-slate-500">Likes, follows, comments, replies, and moderation updates from your account.</p>
                     <p className="mt-3 text-sm font-semibold text-indigo-600">{unreadCount} unread</p>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
                     <button
                         type="button"
                         onClick={() => void markAllRead()}
@@ -253,6 +291,14 @@ export default function NotificationsPage() {
                     >
                         <CheckCheck size={16} />
                         {markingAll ? 'Marking...' : 'Mark all as read'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => void markAllUnread()}
+                        disabled={notifications.every((notification) => !notification.isRead) || markingAll || clearing}
+                        className="secondary-button w-full !min-h-0 whitespace-nowrap !px-3 !py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        Mark all unread
                     </button>
                     <button
                         type="button"
@@ -311,10 +357,17 @@ export default function NotificationsPage() {
                                 </button>
                                 <button
                                     type="button"
+                                    onClick={() => void toggleNotificationRead(notification)}
+                                    className="shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-50"
+                                >
+                                    {notification.isRead ? 'Mark unread' : 'Mark read'}
+                                </button>
+                                <button
+                                    type="button"
                                     aria-label={`Delete notification ${notification._id}`}
                                     onClick={() => void removeNotification(notification._id)}
                                     disabled={deletingId === notification._id}
-                                    className="ml-auto shrink-0 rounded-xl p-2 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="shrink-0 rounded-xl p-2 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Trash2 size={16} />
                                 </button>

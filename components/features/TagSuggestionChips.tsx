@@ -47,7 +47,7 @@ export default function TagSuggestionChips({ value, onSelect }: TagSuggestionChi
                     key={suggestion.tag}
                     type="button"
                     onClick={() => onSelect(suggestion.tag)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#A2E6B8] hover:bg-[#F7F7F2] hover:text-[#0A504A]"
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                 >
                     #{suggestion.tag}
                     <span className="ml-1 font-medium text-slate-400">{suggestion.postsCount}</span>

@@ -9,3 +9,6 @@ export * from "./shares";
 export * from "./notifications";
 export * from "./admin";
 export * from "./comments";
+export * from "./home";
+export * from "./ai";
+export * from "./contact";

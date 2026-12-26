@@ -1,10 +1,10 @@
 'use client';
 
-import { applyAdminReportAction, getAdminReports, getErrorMessage, updateAdminReportStatus } from '@/app/api/api';
+import { AiReportSummaryResponse, applyAdminReportAction, getAdminReports, getErrorMessage, summarizeReportWithAi, updateAdminReportStatus } from '@/app/api/api';
 import { AdminReportsResponse, ReportAction, ReportStatus, ReportTargetType, UserReport } from '@/app/types/user';
 import { Empty, Skeleton } from 'antd';
 import { format } from 'date-fns';
-import { Flag, Search } from 'lucide-react';
+import { Flag, Search, Sparkles } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
 const statuses: ReportStatus[] = ['pending', 'reviewing', 'resolved', 'dismissed'];
@@ -44,7 +44,27 @@ export default function AdminReportsPage() {
     const [note, setNote] = useState('');
     const [loading, setLoading] = useState(true);
     const [updatingId, setUpdatingId] = useState('');
+    const [aiSummaries, setAiSummaries] = useState<Record<string, AiReportSummaryResponse>>({});
+    const [summarizingId, setSummarizingId] = useState('');
     const [error, setError] = useState('');
+
+    const summarizeReport = async (report: UserReport) => {
+        setSummarizingId(report._id);
+        setError('');
+        try {
+            const summary = await summarizeReportWithAi({
+                targetType: report.targetType,
+                content: report.post?.title || report.comment?.content || undefined,
+                reason: report.reason,
+                details: report.details || undefined,
+            });
+            setAiSummaries((current) => ({ ...current, [report._id]: summary }));
+        } catch (err: unknown) {
+            setError(getErrorMessage(err, 'AI report summary is unavailable right now.'));
+        } finally {
+            setSummarizingId('');
+        }
+    };
 
     const loadReports = async (
         page = 1,
@@ -218,7 +238,19 @@ export default function AdminReportsPage() {
                                     <button type="button" onClick={() => void applyAction(report._id, 'user_suspended')} disabled={updatingId === report._id} className="secondary-button !min-h-0 !py-2 !text-rose-600">
                                         Suspend User
                                     </button>
+                                    <button type="button" onClick={() => void summarizeReport(report)} disabled={summarizingId === report._id} className="secondary-button !min-h-0 !py-2">
+                                        <Sparkles size={14} /> {summarizingId === report._id ? 'Summarizing...' : 'AI summary'}
+                                    </button>
                                 </div>
+                                {aiSummaries[report._id] && (
+                                    <div className="mt-3 rounded-xl border border-blue-200/70 bg-blue-50/70 p-3 text-sm">
+                                        <p className="font-semibold text-blue-700">
+                                            AI Summary ({aiSummaries[report._id].riskLevel || 'low'} risk · {aiSummaries[report._id].recommendedAction || 'review'})
+                                        </p>
+                                        <p className="mt-1 text-slate-700">{aiSummaries[report._id].summary}</p>
+                                        {aiSummaries[report._id].rationale && <p className="mt-1 text-xs text-slate-600">{aiSummaries[report._id].rationale}</p>}
+                                    </div>
+                                )}
                             </article>
                         ))}
                     </div>
